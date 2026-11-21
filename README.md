@@ -14,15 +14,42 @@
 4. **`baslat.bat` dosyasına çift tıkla.** İlk açılışta `.env` dosyasını oluşturup Not Defteri'nde açar:
    - `DISCORD_TOKEN=` sonuna token'ı yapıştır.
    - `GUILD_ID=` sonuna Discord sunucu ID'ni yaz (Ayarlar → Gelişmiş → Geliştirici Modu; sunucuya sağ tık → Sunucu ID'sini Kopyala).
-   - RCON bilgilerini de gir (aşağıda). Kaydet, `baslat.bat`'ı tekrar aç.
+   - AuraKöprü bilgilerini de gir (aşağıda). Kaydet, `baslat.bat`'ı tekrar aç.
 5. **Discord'da `/kurulum` yaz.** Roller, kategoriler, kanallar ve paneller kurulur.
 6. **Sunucu Ayarları → Roller'den botun rolünü en üste taşı.** Yoksa rol veremez.
 
 Linux/VDS: `npm install && cp .env.example .env`, `.env`'i doldur, `npm start`. Bot 7/24 açık kalsın istiyorsan VDS'te çalıştır.
 
-## RCON'u açmak (önemli)
+## Sunucuyla bağlantı: AuraKöprü eklentisi (önerilen)
 
-Hesap doğrulama, bağlama ödülleri, oyun içi market, whitelist ve Discord'dan oyuncu yönetimi RCON ile çalışır. Minecraft sunucusunun `server.properties` dosyasında:
+Bot ile **auracraft.net.tr** sunucusunu birbirine bağlayan küçük bir Paper eklentisi. ZIP içinde hazır: **`eklenti/AuraKopru.jar`**.
+
+1. `AuraKopru.jar` dosyasını Minecraft sunucusunun `plugins` klasörüne at, sunucuyu yeniden başlat.
+2. Sunucu konsolunda şu satırı göreceksin:
+   ```
+   Botun .env dosyasina yaz:  KOPRU_URL=http://<sunucu-ip>:8765   KOPRU_ANAHTAR=3f9a...
+   ```
+3. Botun `.env` dosyasına yaz (`<sunucu-ip>` yerine sunucunun IP'si; bot ile sunucu aynı makinedeyse `127.0.0.1`):
+   ```
+   KOPRU_URL=http://SUNUCU-IP:8765
+   KOPRU_ANAHTAR=3f9a...
+   ```
+4. Sunucu sağlayıcında/güvenlik duvarında **8765** portunu aç (bot başka makinedeyse). Sağlayıcın yalnızca belirli portlara izin veriyorsa `plugins/AuraKopru/config.yml` içinden `port`u değiştir. Güvenlik için `izinli-ipler` listesine botun IP'sini yazabilirsin.
+5. Botu yeniden başlat, Discord'da `/köprü` yaz: "AuraKöprü bağlı" görmelisin.
+
+**Köprüyle gelenler:**
+- **Hesap eşleme:** Discord'da **Hesabımı bağla** → 6 haneli kod → oyunda `/bagla KOD`. Hesap UUID ile doğrulanır; rol, coin ve oyun içi ödül verilir. Oyunda olman gerekmeden kod alınır.
+- **🎮・oyun-sohbeti kanalı:** oyundaki sohbet Discord'a oyuncunun adı ve kafasıyla düşer; kanala yazılanlar oyunda `[Discord]` olarak görünür.
+- Giriş/çıkış (ilk kez katılanlara özel), ölüm ve **sunucu açıldı/kapandı** bildirimleri anında.
+- **Oyun süresi:** bağlı hesaplar oynadıkça süre sayılır, dakika başına 1 coin (oturum başına en fazla 180); `/sıralama tür:Oyun süresi`.
+- Oyunda `/discord` komutu davet bağlantısını gösterir (bot kendisi oluşturur).
+- Ödüller, market teslimatı, whitelist ve oyun içi yönetim komutları RCON olmadan da çalışır.
+
+Eklentinin ayarları `plugins/AuraKopru/config.yml` dosyasında: sohbet köprüsünü, ölüm bildirimlerini açıp kapatabilir, Discord mesajlarının oyundaki biçimini değiştirebilirsin. Kaynak kodu `eklenti/AuraKopru/` klasöründe; yeniden derlemek için `bash eklenti/AuraKopru/derle.sh` (Java 17+).
+
+## RCON (isteğe bağlı)
+
+AuraKöprü kuruluysa RCON gerekmez. Köprü kuramıyorsan ya da konsol komutlarının çıktısını görmek istiyorsan RCON'u da açabilirsin. Minecraft sunucusunun `server.properties` dosyasında:
 ```
 enable-rcon=true
 rcon.port=25575
@@ -38,10 +65,15 @@ Bot ile Minecraft aynı makinedeyse `MC_RCON_HOST=127.0.0.1` yaz ve RCON portunu
 
 ## Hesap bağlama ve ödül
 
+**AuraKöprü kuruluysa:** **🔗・hesap-bağla** kanalında **Hesabımı bağla** → kod al → oyunda `/bagla KOD`.
+
+**Yalnızca RCON varsa:**
 1. Oyuncu `auracraft.net.tr`'ye girer.
-2. Discord'da **🔗・hesap-bağla** kanalındaki **Hesabımı bağla** butonuna basıp Minecraft adını yazar.
+2. Discord'da **Hesabımı bağla** butonuna basıp Minecraft adını yazar.
 3. Bot oyunda yalnızca o oyuncuya görünen 6 haneli kod gönderir; oyuncu kodu **Kodu gir** butonuna yazar.
-4. Hesap doğrulanır: **🔗 Hesap Bağlı** rolü, **1.000 coin** ve **oyun içi ödül** (3 elmas, 2 altın elma, 16 tecrübe şişesi) verilir.
+
+Her iki yolda da:
+- Hesap doğrulanır: **🔗 Hesap Bağlı** rolü, **1.000 coin** ve **oyun içi ödül** (3 elmas, 2 altın elma, 16 tecrübe şişesi) verilir.
 
 Ödül her Minecraft hesabı ve her Discord üyesi için **bir kez** verilir; ayırıp tekrar bağlamak ödül kazandırmaz. Ödülleri `/hesap-ayar` ile değiştir:
 - `/hesap-ayar para miktar:2000`
@@ -86,7 +118,7 @@ Oyun içi rütbe komutları tahmine dayalıdır (`kurucu`, `admin`, `moderator`,
 - **VIP rolleri:** 💎 MVP+, 💠 MVP, ⭐ VIP+, ✨ VIP
 - **Diğer roller:** 🔗 Hesap Bağlı, Üye, Oyuncu, Cezalı ve seviye rütbeleri (Odun → Taş → Demir → Altın → Elmas → Netherite)
 - **📢 Bilgi:** kurallar (kabul butonlu), duyurular, sunucu-durumu (canlı panel), hoş-geldin, başvuru, hesap-bağla, yetkili-kadrosu, vip-avantajları, yetkili-başvurusu
-- **💬 Topluluk:** sohbet, ekran-görüntüleri, bot-komut, seviye, öneriler, yıldızlar, sayı-sayma, kelime-oyunu
+- **💬 Topluluk:** sohbet, oyun-sohbeti (köprü), ekran-görüntüleri, bot-komut, seviye, öneriler, yıldızlar, sayı-sayma, kelime-oyunu
 - **🔊 Ses:** ➕ Oda Oluştur, Genel Sohbet, Müzik
 - **🎫 Destek:** konu seçmeli talep paneli
 - **🛡️ Yetkili:** mod-log, başvurular, yetkili-sohbet, yetkili-duyuru, şikayetler, yetkili-başvuruları, cezalı, 🎙️ Yetkili Toplantı
@@ -102,7 +134,7 @@ Oyun içi rütbe komutları tahmine dayalıdır (`kurucu`, `admin`, `moderator`,
 - `/ip`, `/oy`, `/skin`, `/hesap`
 - **Başvuru sistemi:** form → yetkili kanalı → Onayla/Reddet; onayda Oyuncu rolü, whitelist ve özel mesaj
 
-### 🎮 Discord'dan oyun yönetimi (RCON)
+### 🎮 Discord'dan oyun yönetimi (AuraKöprü ya da RCON)
 - `/oyun at | ban | ban-kaldır | whitelist-ekle | whitelist-sil | duyur`
 - `/ban oyundan-da:True` → Discord'dan banlanan üyenin bağlı Minecraft hesabı oyundan da banlanır
 - `/duyuru oyuna-da:True` → duyuru oyundaki herkese de gider
@@ -128,6 +160,7 @@ Tüm komutlar için `/yardım`.
 
 | Belirti | Çözüm |
 |---|---|
+| `/köprü` bağlantı hatası veriyor | Hata mesajı sebebi söyler: anahtar yanlışsa `config.yml` → `anahtar` ile `.env` → `KOPRU_ANAHTAR` aynı olmalı; ulaşılamıyorsa port kapalı ya da IP yanlış |
 | Bir şey çalışmıyor | Discord'da **`/teşhis`** yaz: komutları, yetkileri, Minecraft bağlantısını ve RCON'u tek tek kontrol eder |
 | Sunucu kapalı görünüyor ama açık | Bot ile Minecraft aynı bilgisayardaysa `.env`'e `MC_SORGU_ADRES=127.0.0.1:25565` yaz (modemler kendi dış adresine bağlanmaya çoğu zaman izin vermez). RCON ayarlıysa bot sunucuyu oradan da görür |
 | Komut tıklayınca "uygulama yanıt vermedi" | Eski sürümün komutları kalmış olabilir: bot açılışta onları siler; Discord'da **Ctrl+R** ile listeyi yenile |

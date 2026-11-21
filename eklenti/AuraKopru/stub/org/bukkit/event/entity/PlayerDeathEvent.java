@@ -1,0 +1,5 @@
+package org.bukkit.event.entity;
+public class PlayerDeathEvent extends org.bukkit.event.Event {
+    public org.bukkit.entity.Player getEntity() { throw new UnsupportedOperationException(); }
+    public String getDeathMessage() { throw new UnsupportedOperationException(); }
+}

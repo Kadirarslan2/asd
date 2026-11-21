@@ -1,0 +1,15 @@
+# AuraKöprü ayarları
+# Bot bu porta bağlanır. Sunucu sağlayıcın yalnızca belirli portlara izin veriyorsa onlardan birini yaz.
+port: 8765
+dinle-adres: 0.0.0.0
+# Gizli anahtar: ilk açılışta otomatik üretilir. Botun .env dosyasındaki KOPRU_ANAHTAR ile aynı olmalı. Kimseyle paylaşma.
+anahtar: ''
+# Yalnızca bu IP'lerden gelen bağlantılara izin ver (boşsa anahtar yeterli). Örnek: ['1.2.3.4']
+izinli-ipler: []
+
+oyun-sohbeti-discorda: true
+discord-sohbeti-oyuna: true
+olumleri-discorda: true
+discord-bicim: '&9[Discord] &b{yazar}&7: &f{mesaj}'
+# /discord komutunda gösterilecek davet (bot bağlanınca kendisi de gönderir)
+discord-davet: ''

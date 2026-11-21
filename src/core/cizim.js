@@ -139,7 +139,7 @@ async function profilKart(p) {
   } else { yazi(x, 'Hesap bağlı değil', 894, 112, { px: 14, hiza: 'center', renk: RENK.soluk }); yazi(x, '/hesap bağla', 894, 138, { px: 15, w: 800, hiza: 'center', renk: RENK.ana }); }
   yazi(x, `${sayi(p.kalan)} / ${sayi(p.gereken)} XP`, 795, 196, { px: 16, renk: RENK.soluk, hiza: 'right' });
   cubuk(x, 225, 206, 570, 18, p.kalan / p.gereken);
-  const k = [['PARA', sayi(p.para), RENK.altin], ['MESAJ', sayi(p.mesaj)], ['SESTE', sure(p.ses)], ['İTİBAR', sayi(p.rep)], ['GÜNLÜK SERİ', `${p.seri} gün`, RENK.elmas], ['BAŞARIM', `${p.basarim}/${p.basarimToplam}`, RENK.mor]];
+  const k = [['PARA', sayi(p.para), RENK.altin], ['MESAJ', sayi(p.mesaj)], ['SESTE', sure(p.ses)], p.mc ? ['OYUNDA', sure(p.oyun || 0), RENK.ana] : ['İTİBAR', sayi(p.rep)], ['GÜNLÜK SERİ', `${p.seri} gün`, RENK.elmas], ['BAŞARIM', `${p.basarim}/${p.basarimToplam}`, RENK.mor]];
   k.forEach(([e, d, r], i) => kutucuk(x, 40 + i * 155, 255, 143, 96, e, d, r));
   yazi(x, 'BAŞARIMLAR', 40, 392, { px: 15, renk: RENK.soluk });
   for (let i = 0; i < p.basarimToplam; i++) { x.fillStyle = i < p.basarim ? RENK.altin : 'rgba(255,255,255,0.13)'; x.fillRect(160 + i * 26, 378, 16, 16); }

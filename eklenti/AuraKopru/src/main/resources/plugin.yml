@@ -1,0 +1,14 @@
+name: AuraKopru
+version: 1.0.0
+main: net.auracraft.kopru.AuraKopru
+api-version: '1.18'
+author: AuraCraft
+description: AuraCraft Discord botu ile sunucu arasındaki köprü (hesap eşleme, sohbet, bildirimler)
+commands:
+  bagla:
+    description: Discord hesabını Minecraft hesabına bağlar
+    usage: /bagla <kod>
+    aliases: [discordbagla, hesapbagla]
+  discord:
+    description: Discord sunucusunun davet bağlantısını gösterir
+    aliases: [dc]

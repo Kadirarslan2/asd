@@ -235,7 +235,7 @@ module.exports = {
       // Tek seferlik kopmalarda yanlış alarm vermemek için durum iki kez üst üste aynı gelmeli
       const iz = db.ayar(guild.id, 'mc.iz', { acik: null, say: 0 });
       if (iz.aday === d.acik) iz.say++; else { iz.aday = d.acik; iz.say = 1; }
-      if (iz.say >= 2 && iz.acik !== d.acik) {
+      if (iz.say >= 2 && iz.acik !== d.acik && !require('../core/kopru').hazir()) {
         const once = iz.acik; iz.acik = d.acik;
         const kanal = guild.channels.cache.get(db.ayar(guild.id, 'kanal.durum'));
         if (once !== null && kanal) await kanal.send({ embeds: [E(null, d.acik ? `🟢 **${d.ad}** tekrar açıldı! \`${d.adres}\`` : `🔴 **${d.ad}** şu an kapalı. Açılınca buradan haber vereceğim.`, d.acik ? R.ok : R.hata)] }).catch(() => {});

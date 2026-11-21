@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS uye (
   guild TEXT, user TEXT,
   xp INTEGER DEFAULT 0, seviye INTEGER DEFAULT 0, para INTEGER DEFAULT 0,
   mesaj INTEGER DEFAULT 0, ses INTEGER DEFAULT 0, rep INTEGER DEFAULT 0,
-  mc_nick TEXT, mc_uuid TEXT, mc_dogrulandi INTEGER DEFAULT 0,
+  oyun INTEGER DEFAULT 0, mc_nick TEXT, mc_uuid TEXT, mc_dogrulandi INTEGER DEFAULT 0,
   veri TEXT DEFAULT '{}',
   PRIMARY KEY (guild, user));
 CREATE TABLE IF NOT EXISTS belge (id INTEGER PRIMARY KEY AUTOINCREMENT, guild TEXT, tur TEXT, ref TEXT, veri TEXT, zaman INTEGER);
@@ -24,8 +24,13 @@ CREATE INDEX IF NOT EXISTS belge_ref ON belge (tur, ref);
 CREATE TABLE IF NOT EXISTS aktivite (guild TEXT, saat INTEGER, mesaj INTEGER DEFAULT 0, ses INTEGER DEFAULT 0, PRIMARY KEY (guild, saat));
 `);
 
+// Eski sürümlerden kalan veritabanına eksik sütunları ekle (CREATE TABLE IF NOT EXISTS mevcut tabloyu değiştirmez)
+const SUTUNLAR = { xp: 'INTEGER DEFAULT 0', seviye: 'INTEGER DEFAULT 0', para: 'INTEGER DEFAULT 0', mesaj: 'INTEGER DEFAULT 0', ses: 'INTEGER DEFAULT 0', rep: 'INTEGER DEFAULT 0', oyun: 'INTEGER DEFAULT 0', mc_nick: 'TEXT', mc_uuid: 'TEXT', mc_dogrulandi: 'INTEGER DEFAULT 0', veri: "TEXT DEFAULT '{}'" };
+const mevcut = new Set(sql.prepare('PRAGMA table_info(uye)').all().map((c) => c.name));
+for (const [ad, tur] of Object.entries(SUTUNLAR)) if (!mevcut.has(ad)) sql.exec(`ALTER TABLE uye ADD COLUMN ${ad} ${tur}`);
+
 const q = (s) => sql.prepare(s);
-const SAYISAL = new Set(['xp', 'seviye', 'para', 'mesaj', 'ses', 'rep', 'mc_dogrulandi']);
+const SAYISAL = new Set(['xp', 'seviye', 'para', 'mesaj', 'ses', 'rep', 'oyun', 'mc_dogrulandi']);
 const METIN = new Set(['mc_nick', 'mc_uuid']);
 const belgeAc = (r) => (r ? { id: r.id, guild: r.guild, tur: r.tur, ref: r.ref, zaman: r.zaman, ...JSON.parse(r.veri) } : null);
 

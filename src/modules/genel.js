@@ -14,12 +14,12 @@ const KATEGORILER = {
   '🛡️ Moderasyon': ['ban', 'kick', 'sustur', 'susturma-kaldır', 'uyar', 'uyarılar', 'uyarı-sil', 'sil', 'jail', 'unjail', 'yavaşmod', 'kilit', 'yasak-kaldır', 'sicil', 'not', 'otomod'],
   '👮 Yetkili Ekibi': ['yetkili', 'mesai', 'yetkili-ayar'],
   '💎 VIP': ['vip'],
-  '🎮 Oyun Yönetimi': ['oyun', 'mc', 'hesap-ayar'],
+  '🎮 Oyun Yönetimi': ['oyun', 'köprü', 'mc', 'hesap-ayar'],
   '⚙️ Yönetim': ['teşhis', 'kurulum', 'ayar', 'duyuru', 'çekiliş', 'ticket-panel', 'kurallar-panel', 'rol-panel', 'seviye-rol', 'karne', 'nabız'],
   'ℹ️ Bilgi': ['yardım', 'ping', 'avatar', 'sunucu-bilgi', 'kullanıcı'],
 };
 const KANAL_AYAR = {
-  log: 'Moderasyon kayıtları', hosgeldin: 'Hoş geldin / güle güle', duyuru: 'Duyurular', durum: 'Sunucu açıldı/kapandı bildirimleri', basvuru: 'Başvurular (yetkili)', hesap: 'Hesap bağlama paneli', sikayet: 'Şikayetler (yetkili)', yetkiliDuyuru: 'Yetkili duyuruları / rütbe değişimleri', yetkiliBasvuru: 'Yetkili başvuruları (yetkili)', kadro: 'Yetkili kadrosu panosu', sohbet: 'Genel sohbet (takviye teşekkürleri)',
+  log: 'Moderasyon kayıtları', hosgeldin: 'Hoş geldin / güle güle', duyuru: 'Duyurular', durum: 'Sunucu açıldı/kapandı bildirimleri', basvuru: 'Başvurular (yetkili)', hesap: 'Hesap bağlama paneli', sikayet: 'Şikayetler (yetkili)', yetkiliDuyuru: 'Yetkili duyuruları / rütbe değişimleri', yetkiliBasvuru: 'Yetkili başvuruları (yetkili)', kadro: 'Yetkili kadrosu panosu', sohbet: 'Genel sohbet (takviye teşekkürleri)', oyunSohbet: 'Oyun sohbeti köprüsü (AuraKöprü)',
   seviye: 'Seviye ve başarım duyuruları', oneri: 'Öneriler', yildiz: 'Yıldız panosu (⭐)', sayma: 'Sayı sayma oyunu', kelime: 'Kelime zinciri oyunu', dogumgunu: 'Doğum günü kutlamaları',
 };
 const ROL_AYAR = { bagli: 'Hesap bağlı (Minecraft hesabını doğrulayan)', uye: 'Üye (kuralları kabul eden)', oyuncu: 'Oyuncu (başvurusu onaylanan)', destek: 'Yetkili ekibi (tüm yetkililer; yetkili kanalları ve talepler)', gorevde: 'Görevde (mesaideki yetkililer)', jail: 'Cezalı', oto: 'Yeni üyeye otomatik rol' };
@@ -90,6 +90,7 @@ async function kurulum(i) {
 
   const kTopluluk = await kat('kategori.topluluk', '💬 TOPLULUK');
   await metin('kanal.sohbet', '💬・sohbet', kTopluluk);
+  await metin('kanal.oyunSohbet', '🎮・oyun-sohbeti', kTopluluk);
   await metin('kanal.medya', '📸・ekran-görüntüleri', kTopluluk);
   await metin('kanal.komut', '🤖・bot-komut', kTopluluk);
   await metin('kanal.seviye', '📈・seviye', kTopluluk, saltOkunur);
@@ -251,8 +252,12 @@ module.exports = {
         mc.onbellekSil(i.guild.id);
         const d = await mc.durumAl(i.guild, true);
         satir.push(`${ok(d.acik)} **Minecraft (${a.adres}):** ${d.acik ? `açık, ${d.oyuncu}/${d.max} oyuncu${d.kaynak === 'rcon' ? ' (RCON üzerinden; ping atılamadı)' : ''}` : `ulaşılamadı → ${d.sebep}\n   Bot ile Minecraft aynı bilgisayardaysa .env'e \`MC_SORGU_ADRES=127.0.0.1:25565\` yaz. Değilse adresin ve portun doğru, sunucunun açık olduğundan emin ol.`}`);
+        // AuraKöprü
+        const kopru = require('../core/kopru');
+        if (!kopru.hazir()) satir.push('⚠️ **AuraKöprü eklentisi:** bağlı değil → oyun sohbeti köprüsü, giriş/çıkış bildirimleri ve `/bagla` kodu kapalı. README → "Sunucuyla bağlantı"');
+        else { const r = await kopru.durum().then((d) => `bağlı • ${d.oyuncular.length}/${d.max} oyuncu • eklenti v${d.eklenti}`, (e) => `❌ ${e.message}`); satir.push(`${r.startsWith('❌') ? '❌' : '✅'} **AuraKöprü (${config.kopru.url}):** ${r.replace(/^❌ /, '')}`); }
         // RCON
-        if (!rcon.hazir()) satir.push('⚠️ **RCON:** ayarlı değil → hesap doğrulama, oyun içi ödül ve oyun yönetimi kapalı. `.env` → `MC_RCON_HOST`, `MC_RCON_PASSWORD`');
+        if (!rcon.rconHazir()) satir.push(kopru.hazir() ? 'ℹ️ **RCON:** ayarlı değil; konsol komutları AuraKöprü üzerinden gidiyor (komut çıktısı görünmez, gerisi tamam)' : '⚠️ **RCON:** ayarlı değil → hesap doğrulama, oyun içi ödül ve oyun yönetimi kapalı. `.env` → `MC_RCON_HOST`, `MC_RCON_PASSWORD`');
         else {
           const r = await rcon.calistir('list').then(() => null, (e) => e.message);
           satir.push(`${ok(!r)} **RCON (${config.rcon.host}:${config.rcon.port}):** ${r || 'bağlantı çalışıyor'}`);

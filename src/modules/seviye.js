@@ -18,7 +18,7 @@ async function profilMesaj(guild, user) {
   const member = await guild.members.fetch(user.id).catch(() => null);
   const klan = u.veri.klan && db.belge.al(u.veri.klan);
   const kart = await cizim.profilKart({ ad: member?.displayName || user.username, avatar: avatarUrl(member || user), renk: member?.displayHexColor && member.displayHexColor !== '#000000' ? member.displayHexColor : null,
-    seviye: s.seviye, sira: db.sira(guild.id, user.id, 'xp'), kalan: s.kalan, gereken: s.gereken, para: u.para, mesaj: u.mesaj, ses: u.ses, rep: u.rep,
+    seviye: s.seviye, sira: db.sira(guild.id, user.id, 'xp'), kalan: s.kalan, gereken: s.gereken, para: u.para, mesaj: u.mesaj, ses: u.ses, rep: u.rep, oyun: u.oyun,
     seri: u.veri.gunluk?.gun === gun() || u.veri.gunluk?.gun === gun(Date.now() - 864e5) ? u.veri.gunluk.seri : 0,
     basarim: (u.veri.basarim || []).length, basarimToplam: Object.keys(oyuncu.BASARIMLAR).length, klan: klan?.etiket, boost: u.veri.boost > Date.now(), mc: u.mc_nick, rutbe: rutbe(s.seviye),
     yetkili: (() => { const r = member && require('../core/yetki').rutbe(member); return r ? { ad: r.ad, renk: `#${r.renk.toString(16).padStart(6, '0')}` } : null; })(),
@@ -42,6 +42,7 @@ function basarimEmbed(guildId, user) {
 }
 
 const TURLER = { xp: ['Seviye', (u) => [`Seviye ${u.seviye}`, `${sayi(u.xp)} XP`], '📈'], para: ['Zenginler', (u) => [`${sayi(u.para)} coin`], '🪙'], ses: ['Ses', (u) => [cizim.sure(u.ses)], '🎙️'],
+  oyun: ['Oyun süresi', (u) => [cizim.sure(u.oyun), u.mc_nick || ''], '⛏️'],
   mesaj: ['Mesaj', (u) => [`${sayi(u.mesaj)} mesaj`], '💬'], rep: ['İtibar', (u) => [`${u.rep} itibar`], '⭐'] };
 
 async function siralamaMesaj(guild, tur, userId) {

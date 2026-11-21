@@ -28,6 +28,10 @@ function sahteKanal(guild, veri) {
       delete: async (id) => { k.permissionOverwrites.cache.delete(id); } },
     isVoiceBased: () => k.type === ChannelType.GuildVoice, isTextBased: () => true,
     send: async (p) => { const m = { id: String(++sayac), ...p }; k.gonderilen.push(m); return m; },
+    client: { user: { id: 'bot' } }, webhooklar: [],
+    fetchWebhooks: async () => new Collection(k.webhooklar.map((w) => [w.id, w])),
+    createWebhook: async (v) => { const w = { id: String(++sayac), name: v.name, owner: { id: 'bot' }, gonderilen: [], send: async (p) => { w.gonderilen.push(p); } }; k.webhooklar.push(w); return w; },
+    createInvite: async () => ({ url: 'https://discord.gg/aura123' }),
     messages: { edit: async (id, p) => { k.gonderilen.push({ duzenle: id, ...p }); }, delete: async () => {}, fetch: async () => new Collection() },
     setName: async (n) => { k.name = n; }, setUserLimit: async (n) => { k.userLimit = n; }, setRateLimitPerUser: async () => {},
     delete: async () => { k.silindi = true; guild.channels.cache.delete(k.id); }, toString: () => `<#${k.id}>` };
@@ -127,7 +131,7 @@ const hataMi = (i) => i.yanitlar.some((p) => p.flags === MessageFlags.Ephemeral 
     assert.equal(require('../src/modules/minecraft').ayar(G).ad, 'AuraCraft');
     assert.ok(!hataMi(i)); png(i.yanitlar[0].files[0]);
     assert.equal(Object.keys(db.ayar(G, 'yetki.roller')).length, 6); assert.equal(Object.keys(db.ayar(G, 'vip.roller')).length, 4); assert.ok(guild.roles.cache.has(db.ayar(G, 'rol.gorevde')));
-    for (const a of ['kanal.kadro', 'kanal.vip', 'kanal.yetkiliBasvuruPanel', 'kanal.yetkiliBasvuru', 'kanal.sikayet', 'kanal.yetkiliDuyuru', 'kanal.yetkiliSohbet', 'ses.toplanti', 'kanal.hesap', 'kanal.kurallar', 'kanal.duyuru', 'kanal.durum', 'kanal.hosgeldin', 'kanal.log', 'kanal.basvuru', 'kanal.destek', 'kanal.seviye', 'ses.olustur', 'kategori.ticket']) assert.ok(guild.channels.cache.has(db.ayar(G, a)), a);
+    for (const a of ['kanal.oyunSohbet', 'kanal.kadro', 'kanal.vip', 'kanal.yetkiliBasvuruPanel', 'kanal.yetkiliBasvuru', 'kanal.sikayet', 'kanal.yetkiliDuyuru', 'kanal.yetkiliSohbet', 'ses.toplanti', 'kanal.hesap', 'kanal.kurallar', 'kanal.duyuru', 'kanal.durum', 'kanal.hosgeldin', 'kanal.log', 'kanal.basvuru', 'kanal.destek', 'kanal.seviye', 'ses.olustur', 'kategori.ticket']) assert.ok(guild.channels.cache.has(db.ayar(G, a)), a);
     for (const a of ['rol.bagli', 'rol.oyuncu', 'rol.uye', 'rol.destek', 'rol.jail']) assert.ok(guild.roles.cache.has(db.ayar(G, a)), a);
     assert.equal(Object.keys(db.ayar(G, 'seviyeRolleri')).length, 6);
     const panel = (a) => guild.channels.cache.get(db.ayar(G, a)).gonderilen;
@@ -413,6 +417,82 @@ const hataMi = (i) => i.yanitlar.some((p) => p.flags === MessageFlags.Ephemeral 
     const deniz = guild.members.cache.get('deniz');
     assert.equal(yetki.seviye(deniz), 0); assert.ok(!deniz.roles.cache.has(db.ayar(G, 'rol.destek'))); assert.ok(rconKomutlar.includes('yetki al Can_MC'));
   });
+  console.log('AuraKöprü eklentisi (sahte eklenti sunucusuyla)');
+  const http = require('node:http');
+  const eklenti = { anahtar: 'gizli-kopru-anahtari-1234', oturum: 'ot1', olaylar: [], son: 0, islemler: [], oyuncular: [{ ad: 'Ali_MC', uuid: 'u-ali' }] };
+  const olayEkle = (tur, v) => { eklenti.olaylar.push({ id: ++eklenti.son, zaman: Date.now(), tur, ...v }); };
+  const eklentiSrv = http.createServer((q, r) => {
+    const yaz = (kod, j) => { r.writeHead(kod, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(j)); };
+    if (q.headers['x-anahtar'] !== eklenti.anahtar) return yaz(401, { hata: 'anahtar' });
+    const u = new URL(q.url, 'http://x');
+    if (u.pathname === '/durum') return yaz(200, { eklenti: '1.0.0', oturum: eklenti.oturum, surum: 'Paper 1.21.4', max: 100, tps: 19.98, oyuncular: eklenti.oyuncular });
+    if (u.pathname === '/olaylar') { const son = Number(u.searchParams.get('son')); return yaz(200, { oturum: eklenti.oturum, son: eklenti.son, olaylar: eklenti.olaylar.filter((o) => o.id > son) }); }
+    let g = ''; q.on('data', (d) => { g += d; }); q.on('end', () => { eklenti.islemler.push(Object.fromEntries(new URLSearchParams(g))); yaz(200, { ok: true }); });
+  });
+  await new Promise((r) => eklentiSrv.listen(0, '127.0.0.1', r));
+  const kopruCore = require('../src/core/kopru'), kopruMod = require('../src/modules/kopru'), hesapMod = require('../src/modules/hesap');
+  const eskiRcon = { ...config.rcon };
+  const dongu = async () => { await kopruMod.dongu(ctx.client); };
+  await test('köprü: yanlış anahtar anlaşılır hata verir; doğru anahtarla durum okunur', async () => {
+    const adres = `http://127.0.0.1:${eklentiSrv.address().port}`;
+    await assert.rejects(kopruCore.durum({ url: adres, anahtar: 'yanlis' }), /anahtarı yanlış/);
+    await assert.rejects(kopruCore.durum({ url: 'http://127.0.0.1:1', anahtar: 'x' }), /ulaşılamadı/);
+    Object.assign(config.kopru, { url: adres, anahtar: eklenti.anahtar }); config.rcon.host = '';
+    assert.ok(rcon.hazir() && !rcon.rconHazir(), 'RCON yokken köprü konsol olarak kullanılır');
+    assert.deepEqual(await rcon.oyuncular(), ['Ali_MC']);
+    await rcon.calistir('say merhaba'); assert.deepEqual(eklenti.islemler.at(-1), { tur: 'komut', komut: 'say merhaba' });
+    await dongu(); assert.equal(kopruMod.durum.oturum, 'ot1');
+    assert.ok(eklenti.islemler.some((x) => x.tur === 'davet' && x.davet === 'https://discord.gg/aura123'), 'oyundaki /discord için davet gönderilir');
+  });
+  await test('hesap eşleme: Discord kod verir, oyuncu oyunda /bagla KOD yazar → UUID ile bağlanır, ödül verilir', async () => {
+    const can = guild.members.cache.get('can'); const once = db.uye(G, 'can').para;
+    const i = await kos('hesap', can, { alt: 'bağla' });
+    const kod = (duzMetin(i).match(/\/bagla ([A-Z0-9]{6})/) || [])[1]; assert.ok(kod, duzMetin(i));
+    olayEkle('bagla', { oyuncu: 'Can_Yeni', uuid: 'uuid-can', kod: 'ZZZZZ9' });
+    olayEkle('bagla', { oyuncu: 'Can_Yeni', uuid: 'uuid-can', kod });
+    eklenti.islemler.length = 0; await dongu();
+    const u = db.uye(G, 'can'); assert.equal(u.mc_nick, 'Can_Yeni'); assert.equal(u.mc_dogrulandi, 1); assert.equal(u.mc_uuid, 'uuid-can');
+    assert.ok(u.para >= once + 1000, 'bağlama ödülü');
+    const komutlar = eklenti.islemler.filter((x) => x.tur === 'komut').map((x) => x.komut);
+    assert.ok(komutlar.some((k) => k.startsWith('give Can_Yeni')), JSON.stringify(eklenti.islemler));
+    const ozel = eklenti.islemler.filter((x) => x.tur === 'ozel'); assert.equal(ozel.length, 2);
+    assert.match(ozel[0].mesaj, /geçersiz/); assert.match(ozel[1].mesaj, /bağlandı/);
+    assert.match(duzMetin(i), /Hesabın bağlandı/, 'Discord mesajı kendiliğinden güncellenir');
+    assert.equal(hesapMod.kopruBekleyen.size, 0, 'kod tek kullanımlık');
+  });
+  await test('oyun sohbeti Discord\'a webhook ile oyuncu adı/kafasıyla düşer; Discord\'dan yazılan oyuna gider', async () => {
+    const k = guild.channels.cache.get(db.ayar(G, 'kanal.oyunSohbet'));
+    olayEkle('sohbet', { oyuncu: 'Ali_MC', mesaj: 'selam @everyone' }); await dongu();
+    const w = k.webhooklar[0]; assert.ok(w, 'webhook oluşturulur'); const m = w.gonderilen.at(-1);
+    assert.equal(m.username, 'Ali_MC'); assert.match(m.avatarURL, /mc-heads\.net\/avatar\/Ali_MC/); assert.ok(!/@everyone/.test(m.content), 'toplu etiket etkisizleşir');
+    eklenti.islemler.length = 0;
+    const olay = y.olaylar.get('messageCreate').find((d) => d.modul === 'kopru').fn;
+    await olay({ guild, author: { bot: false, username: 'veli' }, member: veli, channelId: k.id, cleanContent: 'merhaba oyun', attachments: new Collection(), webhookId: null });
+    assert.deepEqual(eklenti.islemler.at(-1), { tur: 'mesaj', yazar: veli.displayName, mesaj: 'merhaba oyun' });
+  });
+  await test('giriş/çıkış bildirimi; oyun süresi bağlı hesaba yazılır ve coin kazandırır; ölüm ve kapanma bildirilir', async () => {
+    const k = guild.channels.cache.get(db.ayar(G, 'kanal.oyunSohbet')), say = k.gonderilen.length, once = db.uye(G, 'can');
+    olayEkle('giris', { oyuncu: 'Can_Yeni', ilk: '1', sayi: '2', max: '100' }); await dongu();
+    kopruMod.girisler.set('can_yeni', Date.now() - 30 * 6e4); // 30 dakika oynamış gibi
+    olayEkle('olum', { oyuncu: 'Can_Yeni', mesaj: 'Can_Yeni bir creeper tarafından patlatıldı' });
+    olayEkle('cikis', { oyuncu: 'Can_Yeni', sayi: '1', max: '100' }); await dongu();
+    const metin = JSON.stringify(k.gonderilen.slice(say).map((m) => m.embeds[0].toJSON()));
+    assert.match(metin, /ilk kez/); assert.match(metin, /creeper/); assert.match(metin, /oyundan çıktı.*30dk oynadı/);
+    const u = db.uye(G, 'can'); assert.ok(u.oyun >= 29 * 60); assert.equal(u.para, once.para + 30);
+    const s = await kos('sıralama', ali, { secenek: { tür: 'oyun' } }); png(s.yanitlar[0].files[0]);
+    const durumKanal = guild.channels.cache.get(db.ayar(G, 'kanal.durum')), d = durumKanal.gonderilen.length;
+    olayEkle('sunucu', { durum: 'kapandi' }); await dongu();
+    assert.match(JSON.stringify(durumKanal.gonderilen.at(-1).embeds[0].toJSON()), /kapandı/); assert.equal(durumKanal.gonderilen.length, d + 1);
+    olayEkle('sunucu', { durum: 'kapandi' }); await dongu(); assert.equal(durumKanal.gonderilen.length, d + 1, 'aynı durum iki kez bildirilmez');
+  });
+  await test('sunucu yeniden başlayınca (yeni oturum) olaylar baştan okunur; /köprü ve /teşhis köprüyü gösterir', async () => {
+    eklenti.oturum = 'ot2'; eklenti.olaylar = []; eklenti.son = 0;
+    olayEkle('sunucu', { durum: 'acildi' }); await dongu();
+    assert.equal(kopruMod.durum.oturum, 'ot2'); assert.equal(kopruMod.durum.sunucuAcik, true);
+    const i = await kos('köprü', yonetici); assert.match(duzMetin(i), /AuraKöprü bağlı/);
+    const t = await kos('teşhis', yonetici); assert.match(duzMetin(t), /AuraKöprü/);
+  });
+  Object.assign(config.kopru, { url: '', anahtar: '' }); Object.assign(config.rcon, eskiRcon); eklentiSrv.close();
   await test('market: konsol komutlu ürün oyun içinde teslim edilir; hesap bağlı değilse ya da para yoksa satılmaz', async () => {
     assert.ok(hataMi(await kos('market', yonetici, { alt: 'ekle', secenek: { fiyat: 100, ad: 'x', komut: 'give @a diamond 64' } })), '{oyuncu} zorunlu');
     await kos('market', yonetici, { alt: 'ekle', secenek: { fiyat: 100, ad: '5 Elmas', komut: '/give {oyuncu} diamond 5' } });
@@ -454,7 +534,7 @@ const hataMi = (i) => i.yanitlar.some((p) => p.flags === MessageFlags.Ephemeral 
   });
   await test('/profil ve /sıralama resim kartı + buton/menü üretir', async () => {
     const p = await kos('profil', ali); png(p.yanitlar[0].files[0]); assert.equal(p.yanitlar[0].components[0].components.length, 3);
-    const s = await kos('sıralama', ali, { secenek: { tür: 'xp' } }); png(s.yanitlar[0].files[0]); assert.equal(s.yanitlar[0].components[0].components[0].options.length, 5);
+    const s = await kos('sıralama', ali, { secenek: { tür: 'xp' } }); png(s.yanitlar[0].files[0]); assert.equal(s.yanitlar[0].components[0].components[0].options.length, 6);
   });
   await test('/günlük bir kez öder; /gönder bakiyeyi taşır; görevler belirlenimci', async () => {
     const once = db.uye(G, 'ali').para;
