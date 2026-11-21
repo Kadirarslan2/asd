@@ -1,4 +1,11 @@
 // Minecraft topluluk botu — giriş noktası: modülleri yükler, komutları kaydeder, olayları dağıtır
+// Eski Windows konsolları (8.1 / Server 2012 R2) emoji gibi karakterleri yazarken hata (EIO) verir.
+// Ekrana yazma hatası botu asla düşürmesin; eski Windows'ta konsol çıktısındaki emojileri ayıkla.
+for (const akis of [process.stdout, process.stderr]) akis.on?.('error', () => {});
+if (process.platform === 'win32' && Number(require('node:os').release().split('.')[0]) < 10) {
+  const sade = (x) => (typeof x === 'string' ? x.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{2600}-\u{27BF}]/gu, '').replace(/[^\x00-\x7F\u00C0-\u017F]/g, '') : x);
+  for (const ad of ['log', 'info', 'warn', 'error']) { const asil = console[ad].bind(console); console[ad] = (...a) => { try { asil(...a.map(sade)); } catch { /* konsol yazılamadı: yoksay */ } }; }
+}
 const fs = require('node:fs');
 const path = require('node:path');
 const { Client, GatewayIntentBits, Partials, Events } = require('discord.js');
