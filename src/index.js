@@ -86,7 +86,7 @@ async function etkilesimIsle(i, ctx) {
 function baslat() {
   if (!config.token) {
     console.error('❌ DISCORD_TOKEN bulunamadı. .env.example dosyasını .env olarak kopyalayıp token\'ı gir.');
-    process.exit(1);
+    process.exit(2); // 2 = ayar hatası: baslat.bat yeniden başlatmaz, mesajı okuman için bekler
   }
   const client = new Client({
     intents: [
@@ -136,7 +136,7 @@ function baslat() {
     if (/disallowed intents/i.test(e.message)) console.error('❌ Bot giriş yapamadı: Developer Portal > Bot sayfasında "Server Members Intent" ve "Message Content Intent" açık olmalı.');
     else if (/invalid token|TokenInvalid/i.test(e.message + e.code)) console.error('❌ Bot giriş yapamadı: .env dosyasındaki DISCORD_TOKEN geçersiz. Developer Portal > Bot > Reset Token ile yenisini al.');
     else console.error('❌ Bot giriş yapamadı:', e.message);
-    process.exit(1);
+    process.exit(2); // 2 = ayar hatası: baslat.bat yeniden başlatmaz, mesajı okuman için bekler
   });
 }
 

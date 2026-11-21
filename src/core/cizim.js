@@ -1,6 +1,10 @@
 // Resim kartı motoru: logo, profil, sıralama, sunucu durumu, özel oda, müzik vb. tüm görseller burada çizilir
 const path = require('node:path');
-const { createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas');
+let createCanvas, loadImage, GlobalFonts;
+try { ({ createCanvas, loadImage, GlobalFonts } = require('@napi-rs/canvas')); } catch (e) {
+  console.error(`❌ Resim kütüphanesi yüklenemedi: ${e.message}\n   Windows'ta "Microsoft Visual C++ 2015-2022 Redistributable (x64)" kur: https://aka.ms/vs/17/release/vc_redist.x64.exe\n   Sonra node_modules klasörünü silip botu yeniden başlat.`);
+  process.exit(2);
+}
 const { AttachmentBuilder } = require('discord.js');
 
 const fontDizin = path.join(__dirname, '..', '..', 'node_modules', '@fontsource', 'inter', 'files');

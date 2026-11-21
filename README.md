@@ -18,7 +18,7 @@
 5. **Discord'da `/kurulum` yaz.** Roller, kategoriler, kanallar ve paneller kurulur.
 6. **Sunucu Ayarları → Roller'den botun rolünü en üste taşı.** Yoksa rol veremez.
 
-Linux/VDS: `npm install && cp .env.example .env`, `.env`'i doldur, `npm start`. Bot 7/24 açık kalsın istiyorsan VDS'te çalıştır.
+Linux/VDS: `bash baslat.sh` (ilk çalıştırmada `.env` oluşturur; doldurup tekrar çalıştır). Bot 7/24 açık kalsın istiyorsan VDS'te çalıştır.
 
 ## Sunucuyla bağlantı: AuraKöprü eklentisi (önerilen)
 
@@ -161,6 +161,8 @@ Tüm komutlar için `/yardım`.
 | Belirti | Çözüm |
 |---|---|
 | `/köprü` bağlantı hatası veriyor | Hata mesajı sebebi söyler: anahtar yanlışsa `config.yml` → `anahtar` ile `.env` → `KOPRU_ANAHTAR` aynı olmalı; ulaşılamıyorsa port kapalı ya da IP yanlış |
+| "Node.js is only supported on Windows 10, Windows Server 2016, or higher" | Eski Windows (8.1 / Server 2012 R2). Yeni `baslat.bat` bu kontrolü kendisi atlar. Yine açılmazsa: **Node.js 22 LTS** kur (24 değil), `node_modules` klasörünü silip `baslat.bat`'ı tekrar aç. O da olmazsa botu Minecraft sunucusunun makinesinde `bash baslat.sh` ile çalıştır ya da Windows Server 2019/2022 kullan |
+| "Resim kütüphanesi yüklenemedi" | [Visual C++ 2015-2022 Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe) kur, `node_modules`'ü silip tekrar aç |
 | Bir şey çalışmıyor | Discord'da **`/teşhis`** yaz: komutları, yetkileri, Minecraft bağlantısını ve RCON'u tek tek kontrol eder |
 | Sunucu kapalı görünüyor ama açık | Bot ile Minecraft aynı bilgisayardaysa `.env`'e `MC_SORGU_ADRES=127.0.0.1:25565` yaz (modemler kendi dış adresine bağlanmaya çoğu zaman izin vermez). RCON ayarlıysa bot sunucuyu oradan da görür |
 | Komut tıklayınca "uygulama yanıt vermedi" | Eski sürümün komutları kalmış olabilir: bot açılışta onları siler; Discord'da **Ctrl+R** ile listeyi yenile |

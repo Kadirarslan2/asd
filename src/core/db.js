@@ -3,7 +3,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const uyari = process.emitWarning;
 process.emitWarning = (w, ...a) => (String(w).includes('SQLite') ? undefined : uyari.call(process, w, ...a));
-const { DatabaseSync } = require('node:sqlite');
+let DatabaseSync;
+try { ({ DatabaseSync } = require('node:sqlite')); } catch {
+  console.error(`❌ Bu Node.js sürümü (${process.version}) desteklenmiyor. Node.js 22.13 veya üstü gerekli: https://nodejs.org (22 LTS)`);
+  process.exit(2);
+}
 const config = require('./config');
 
 if (config.dbYol !== ':memory:') fs.mkdirSync(path.dirname(config.dbYol), { recursive: true });
