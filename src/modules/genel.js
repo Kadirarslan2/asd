@@ -1,5 +1,5 @@
 // Genel: yardım menüsü, tek komutla tam kurulum, ayarlar, duyuru, bilgi komutları
-const { SlashCommandBuilder, PermissionFlagsBits: P, ChannelType, OverwriteType, ActionRowBuilder, StringSelectMenuBuilder } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits: P, ChannelType, OverwriteType, ActionRowBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const db = require('../core/db');
 const cizim = require('../core/cizim');
 const { E, R, yanit, hata, tamam, zd, sayi, sureYaz } = require('../core/util');
@@ -34,110 +34,107 @@ const VARSAYILAN_MARKET = [
 ];
 const RUTBELER = [[5, 'Odun', 0x9c6b3f], [10, 'Taş', 0x9aa0a6], [20, 'Demir', 0xd8d8d8], [30, 'Altın', 0xffd166], [40, 'Elmas', 0x5eead4], [50, 'Netherite', 0x6b5b73]];
 
-// Tek komutla: roller, kategoriler, kanallar, paneller. Var olanlara dokunmaz, eksikleri tamamlar.
-async function kurulum(i) {
-  await i.deferReply();
-  const g = i.guild, ben = i.client.user.id, yapilan = [], uyarilar = [];
-  const mcMod = require('./minecraft');
-  const adres = i.options.getString('adres')?.trim(), ad = i.options.getString('ad')?.trim();
-  if (adres || ad) { const a = mcMod.ayar(g.id); if (adres) a.adres = adres; if (ad) a.ad = ad; a.tur ??= i.options.getString('tür') || 'java'; if (i.options.getString('tür')) a.tur = i.options.getString('tür'); db.ayarYaz(g.id, 'mc', a); mcMod.onbellekSil(g.id); }
+// Kurulumun tanımı: kategoriler ve kanalları. izin: 'salt' (yalnızca okunur), 'gizli' (yetkililere özel), 'cezali'
+const YAPI = [
+  ['kategori.bilgi', '📢 BİLGİ', 'salt', [
+    ['kanal.kurallar', '📜・kurallar'], ['kanal.duyuru', '📢・duyurular'], ['kanal.durum', '🟢・sunucu-durumu'], ['kanal.hosgeldin', '👋・hoş-geldin'],
+    ['kanal.basvuruPanel', '📝・başvuru'], ['kanal.hesap', '🔗・hesap-bağla'], ['kanal.kadro', '👮・yetkili-kadrosu'], ['kanal.vip', '💎・vip-avantajları'], ['kanal.yetkiliBasvuruPanel', '📝・yetkili-başvurusu']]],
+  ['kategori.topluluk', '💬 TOPLULUK', null, [
+    ['kanal.sohbet', '💬・sohbet', null], ['kanal.oyunSohbet', '🎮・oyun-sohbeti', null], ['kanal.medya', '📸・ekran-görüntüleri', null], ['kanal.komut', '🤖・bot-komut', null],
+    ['kanal.seviye', '📈・seviye', 'salt'], ['kanal.oneri', '💡・öneriler', 'salt'], ['kanal.yildiz', '⭐・yıldızlar', 'salt'], ['kanal.sayma', '🔢・sayı-sayma', null], ['kanal.kelime', '🔤・kelime-oyunu', null]]],
+  ['kategori.ses', '🔊 SES', null, [['ses.olustur', '➕ Oda Oluştur', null, 'ses'], ['ses.genel', '🔊 Genel Sohbet', null, 'ses'], ['ses.muzik', '🎵 Müzik', null, 'ses']]],
+  ['kategori.destek', '🎫 DESTEK', 'salt', [['kanal.destek', '🎫・destek-talebi']]],
+  ['kategori.ticket', '📂 AÇIK TALEPLER', 'gizli', []],
+  ['kategori.yetkili', '🛡️ YETKİLİ', 'gizli', [
+    ['kanal.log', '🛡️・mod-log'], ['kanal.basvuru', '📥・başvurular'], ['kanal.yetkiliSohbet', '💬・yetkili-sohbet'], ['kanal.yetkiliDuyuru', '📣・yetkili-duyuru'],
+    ['kanal.sikayet', '🚨・şikayetler'], ['kanal.yetkiliBasvuru', '🗂️・yetkili-başvuruları'], ['ses.toplanti', '🎙️ Yetkili Toplantı', 'gizli', 'ses'], ['kanal.cezali', '⛓️・cezalı', 'cezali']]],
+];
+const YAPI_ADLARI = new Set(YAPI.flatMap(([, ad, , l]) => [ad, ...l.map((k) => k[1])]));
+const kuruluyor = new Set();
+
+// Tek komutla: roller, kategoriler, kanallar, paneller. Tekrar çalıştırılabilir: var olanı (kayıtlı ya da aynı adlı) kullanır,
+// eksikleri ekler, önceki kurulumlardan kalan kopyaları temizler, panelleri tekrarlamaz.
+async function kurulum(i, { sifirla = false } = {}) {
+  const g = i.guild;
+  if (kuruluyor.has(g.id)) return hata(i, 'Kurulum zaten çalışıyor, bitmesini bekle.');
+  kuruluyor.add(g.id);
+  try { return await kurulumYap(i, sifirla); } finally { kuruluyor.delete(g.id); }
+}
+async function kurulumYap(i, sifirla) {
+  if (!i.deferred && !i.replied) await i.deferReply();
+  const g = i.guild, ben = i.client.user.id, uyarilar = [];
+  const { rolSagla, kanalSagla, kopyalariTemizle, panelBul, yeniRapor } = require('../core/kur');
+  const rapor = yeniRapor(ben), mcMod = require('./minecraft');
+  const sec = (ad) => i.options?.getString?.(ad)?.trim();
+  if (sec('adres') || sec('ad') || sec('tür')) { const a = mcMod.ayar(g.id); if (sec('adres')) a.adres = sec('adres'); if (sec('ad')) a.ad = sec('ad'); if (sec('tür')) a.tur = sec('tür'); db.ayarYaz(g.id, 'mc', a); mcMod.onbellekSil(g.id); }
+  await g.members.fetch().catch(() => {}); // kopya rollerin üyelerini aktarabilmek için
+
+  // Sıfırla: kurulumun bütün kanallarını (tüm kopyalarıyla) sil; roller korunur (üyeler rütbelerini kaybetmesin)
+  if (sifirla) {
+    const silinecek = [...g.channels.cache.values()].filter((c) => YAPI_ADLARI.has(c.name)).sort((a, b) => (a.type === ChannelType.GuildCategory) - (b.type === ChannelType.GuildCategory));
+    for (const c of silinecek) await c.delete('Kurulum sıfırlandı').then(() => rapor.silinen.push(`#${c.name}`), () => rapor.kalan.push(`#${c.name}`));
+    for (const [kat, , , l] of YAPI) { db.ayarYaz(g.id, kat, null); for (const [an] of l) db.ayarYaz(g.id, an, null); }
+    db.ayarYaz(g.id, 'kadro.mesaj', null);
+    for (const p of db.belge.liste(g.id, 'mcpanel')) db.belge.sil(p.id);
+  }
 
   // --- Roller
-  const rolAl = async (anahtar, veri) => {
-    const mevcut = g.roles.cache.get(db.ayar(g.id, anahtar));
-    if (mevcut) return mevcut;
-    const r = await g.roles.create({ permissions: [], ...veri }); db.ayarYaz(g.id, anahtar, r.id); yapilan.push(`${r}`); return r;
-  };
-  const destek = await rolAl('rol.destek', { name: '🛡️ Yetkili Ekibi', color: 0x5ad1ff });
-  const oyuncu = await rolAl('rol.oyuncu', { name: 'Oyuncu', color: 0x2ee66b, hoist: true });
-  await rolAl('rol.uye', { name: 'Üye', color: 0x8fd9a8 });
-  await rolAl('rol.bagli', { name: '🔗 Hesap Bağlı', color: 0x5eead4 });
-  const cezali = await rolAl('rol.jail', { name: 'Cezalı', color: 0x555555 });
-  await require('./yetkili').rolleriKur(g, yapilan);
+  const rol = async (anahtar, veri) => { const r = await rolSagla(g, db.ayar(g.id, anahtar), veri, rapor); db.ayarYaz(g.id, anahtar, r.id); return r; };
+  const destek = await rol('rol.destek', { name: '🛡️ Yetkili Ekibi', color: 0x5ad1ff });
+  const oyuncu = await rol('rol.oyuncu', { name: 'Oyuncu', color: 0x2ee66b, hoist: true });
+  await rol('rol.uye', { name: 'Üye', color: 0x8fd9a8 });
+  await rol('rol.bagli', { name: '🔗 Hesap Bağlı', color: 0x5eead4 });
+  const cezali = await rol('rol.jail', { name: 'Cezalı', color: 0x555555 });
+  await require('./yetkili').rolleriKur(g, rapor);
   const seviyeRol = db.ayar(g.id, 'seviyeRolleri', {});
-  for (const [lvl, isim, renk] of RUTBELER) {
-    if (seviyeRol[lvl] && g.roles.cache.has(seviyeRol[lvl])) continue;
-    seviyeRol[lvl] = (await g.roles.create({ name: `⛏️ ${isim}`, color: renk, permissions: [] })).id; yapilan.push(`<@&${seviyeRol[lvl]}> (seviye ${lvl})`);
-  }
+  for (const [lvl, isim, renk] of RUTBELER) seviyeRol[lvl] = (await rolSagla(g, seviyeRol[lvl], { name: `⛏️ ${isim}`, color: renk }, rapor)).id;
   db.ayarYaz(g.id, 'seviyeRolleri', seviyeRol);
 
   // --- Kategoriler ve kanallar
-  const herkes = { id: g.id, type: OverwriteType.Role }, bot = { id: ben, type: OverwriteType.Member, allow: [P.ViewChannel, P.SendMessages, P.EmbedLinks, P.AttachFiles, P.ManageChannels, P.ManageMessages, P.Connect] };
-  const saltOkunur = [{ ...herkes, deny: [P.SendMessages, P.AddReactions] }, bot];
-  const gizli = [{ ...herkes, deny: [P.ViewChannel] }, bot, { id: destek.id, type: OverwriteType.Role, allow: [P.ViewChannel, P.SendMessages] }];
-  const yeniler = new Set();
-  const kanalAl = async (anahtar, veri) => {
-    const mevcut = g.channels.cache.get(db.ayar(g.id, anahtar));
-    if (mevcut) return mevcut;
-    const k = await g.channels.create(veri); db.ayarYaz(g.id, anahtar, k.id); yeniler.add(k.id);
-    if (veri.type !== ChannelType.GuildCategory) yapilan.push(`${k}`);
-    return k;
+  const herkes = { id: g.id, type: OverwriteType.Role }, bot = { id: ben, type: OverwriteType.Member, allow: [P.ViewChannel, P.SendMessages, P.EmbedLinks, P.AttachFiles, P.ManageChannels, P.ManageMessages, P.ManageWebhooks, P.Connect] };
+  const IZIN = {
+    salt: [{ ...herkes, deny: [P.SendMessages, P.AddReactions] }, bot],
+    gizli: [{ ...herkes, deny: [P.ViewChannel] }, bot, { id: destek.id, type: OverwriteType.Role, allow: [P.ViewChannel, P.SendMessages, P.Connect, P.Speak] }],
+    cezali: [{ ...herkes, deny: [P.ViewChannel] }, bot, { id: cezali.id, type: OverwriteType.Role, allow: [P.ViewChannel, P.SendMessages] }],
   };
-  const kat = (anahtar, name, izin) => kanalAl(anahtar, { name, type: ChannelType.GuildCategory, permissionOverwrites: izin });
-  const metin = (anahtar, name, parent, izin) => kanalAl(anahtar, { name, type: ChannelType.GuildText, parent: parent.id, ...(izin ? { permissionOverwrites: izin } : {}) });
-  const ses = (anahtar, name, parent) => kanalAl(anahtar, { name, type: ChannelType.GuildVoice, parent: parent.id });
-
-  const kBilgi = await kat('kategori.bilgi', '📢 BİLGİ', saltOkunur);
-  const kKurallar = await metin('kanal.kurallar', '📜・kurallar', kBilgi, saltOkunur);
-  await metin('kanal.duyuru', '📢・duyurular', kBilgi, saltOkunur);
-  const kDurum = await metin('kanal.durum', '🟢・sunucu-durumu', kBilgi, saltOkunur);
-  await metin('kanal.hosgeldin', '👋・hoş-geldin', kBilgi, saltOkunur);
-  const kBasvuruPanel = await metin('kanal.basvuruPanel', '📝・başvuru', kBilgi, saltOkunur);
-  const kHesap = await metin('kanal.hesap', '🔗・hesap-bağla', kBilgi, saltOkunur);
-  const kKadro = await metin('kanal.kadro', '👮・yetkili-kadrosu', kBilgi, saltOkunur);
-  const kVip = await metin('kanal.vip', '💎・vip-avantajları', kBilgi, saltOkunur);
-  const kYBasvuru = await metin('kanal.yetkiliBasvuruPanel', '📝・yetkili-başvurusu', kBilgi, saltOkunur);
-
-  const kTopluluk = await kat('kategori.topluluk', '💬 TOPLULUK');
-  await metin('kanal.sohbet', '💬・sohbet', kTopluluk);
-  await metin('kanal.oyunSohbet', '🎮・oyun-sohbeti', kTopluluk);
-  await metin('kanal.medya', '📸・ekran-görüntüleri', kTopluluk);
-  await metin('kanal.komut', '🤖・bot-komut', kTopluluk);
-  await metin('kanal.seviye', '📈・seviye', kTopluluk, saltOkunur);
-  await metin('kanal.oneri', '💡・öneriler', kTopluluk, saltOkunur);
-  await metin('kanal.yildiz', '⭐・yıldızlar', kTopluluk, saltOkunur);
-  await metin('kanal.sayma', '🔢・sayı-sayma', kTopluluk);
-  await metin('kanal.kelime', '🔤・kelime-oyunu', kTopluluk);
-
-  const kSes = await kat('kategori.ses', '🔊 SES');
-  await ses('ses.olustur', '➕ Oda Oluştur', kSes);
-  await ses('ses.genel', '🔊 Genel Sohbet', kSes);
-  await ses('ses.muzik', '🎵 Müzik', kSes);
-
-  const kDestek = await kat('kategori.destek', '🎫 DESTEK', saltOkunur);
-  const kTicket = await metin('kanal.destek', '🎫・destek-talebi', kDestek, saltOkunur);
-  await kat('kategori.ticket', '📂 AÇIK TALEPLER', gizli);
-
-  const kYetkili = await kat('kategori.yetkili', '🛡️ YETKİLİ', gizli);
-  await metin('kanal.log', '🛡️・mod-log', kYetkili, gizli);
-  await metin('kanal.basvuru', '📥・başvurular', kYetkili, gizli);
-  await metin('kanal.yetkiliSohbet', '💬・yetkili-sohbet', kYetkili, gizli);
-  await metin('kanal.yetkiliDuyuru', '📣・yetkili-duyuru', kYetkili, gizli);
-  await metin('kanal.sikayet', '🚨・şikayetler', kYetkili, gizli);
-  await metin('kanal.yetkiliBasvuru', '🗂️・yetkili-başvuruları', kYetkili, gizli);
-  await kanalAl('ses.toplanti', { name: '🎙️ Yetkili Toplantı', type: ChannelType.GuildVoice, parent: kYetkili.id, permissionOverwrites: gizli.map((o) => (o.id === destek.id ? { ...o, allow: [P.ViewChannel, P.Connect, P.Speak] } : o)) });
   const hucreYeni = !g.channels.cache.get(db.ayar(g.id, 'kanal.cezali'));
-  await metin('kanal.cezali', '⛓️・cezalı', kYetkili, [{ ...herkes, deny: [P.ViewChannel] }, bot, { id: cezali.id, type: OverwriteType.Role, allow: [P.ViewChannel, P.SendMessages] }]);
-  if (hucreYeni) for (const k of g.channels.cache.values()) if (k.type === ChannelType.GuildCategory || !k.parentId) { if (k.id !== db.ayar(g.id, 'kanal.cezali')) await k.permissionOverwrites?.edit(cezali, { ViewChannel: false }).catch(() => {}); }
+  for (const [katAnahtar, katAd, katIzin, kanallar] of YAPI) {
+    const kat = await kanalSagla(g, db.ayar(g.id, katAnahtar), { name: katAd, type: ChannelType.GuildCategory, ...(katIzin ? { permissionOverwrites: IZIN[katIzin] } : {}) }, rapor);
+    db.ayarYaz(g.id, katAnahtar, kat.id);
+    for (const [anahtar, ad, izin = katIzin, tur = 'metin'] of kanallar) {
+      const k = await kanalSagla(g, db.ayar(g.id, anahtar), { name: ad, type: tur === 'ses' ? ChannelType.GuildVoice : ChannelType.GuildText, parent: kat.id, ...(izin ? { permissionOverwrites: IZIN[izin] } : {}) }, rapor);
+      db.ayarYaz(g.id, anahtar, k.id);
+    }
+  }
+  if (hucreYeni) for (const k of g.channels.cache.values()) if ((k.type === ChannelType.GuildCategory || !k.parentId) && k.id !== db.ayar(g.id, 'kanal.cezali')) await k.permissionOverwrites?.edit(cezali, { ViewChannel: false }).catch(() => {});
+  await kopyalariTemizle(g, rapor);
 
-  // --- Paneller (yalnızca yeni açılan kanallara)
+  // --- Paneller: kanalda zaten varsa tekrar gönderilmez (eski kopyaları silinir)
+  const kanal = (a) => g.channels.cache.get(db.ayar(g.id, `kanal.${a}`));
   const dene = async (ad_, fn) => { try { await fn(); } catch (e) { uyarilar.push(`${ad_}: ${e.message}`); } };
-  if (yeniler.has(kKurallar.id)) await dene('Kurallar paneli', () => require('./karsilama').kurallarPanelGonder(kKurallar));
-  if (yeniler.has(kTicket.id)) await dene('Destek paneli', () => require('./ticket').panelGonder(kTicket));
-  if (yeniler.has(kBasvuruPanel.id)) await dene('Başvuru paneli', () => mcMod.basvuruPanelGonder(kBasvuruPanel));
-  if (yeniler.has(kHesap.id)) await dene('Hesap bağlama paneli', () => require('./hesap').panelGonder(kHesap));
-  if (yeniler.has(kYBasvuru.id)) await dene('Yetkili başvuru paneli', () => require('./yetkili').basvuruPanelGonder(kYBasvuru));
-  if (yeniler.has(kVip.id)) await dene('VIP paneli', async () => { const yt = require('../core/yetki'); await kVip.send({ files: [cizim.vipKart({ sunucu: mcMod.ayar(g.id).ad, paketler: yt.VIPLER.slice().reverse() })], embeds: [E(null, `${yt.VIPLER.slice().reverse().map((v) => `${v.emoji} **${v.ad}** — **${v.carpan}x** XP ve günlük ödül, özel rol ve renk`).join('\n')}\n🚀 **Sunucu takviyecileri** 1.25x XP ve takviye başına 2.500 coin alır.\n\nKendi durumun için \`/vip durum\`.`, R.altin).setImage('attachment://vip.png')] }); });
-  if (yeniler.has(kKadro.id)) await dene('Kadro panosu', () => require('./yetkili').kadroYenile(g, true));
+  const panel = async (a, ad_, gonder) => { const k = kanal(a); if (k && !(await panelBul(k, ben))) await dene(ad_, () => gonder(k)); };
+  await panel('kurallar', 'Kurallar paneli', (k) => require('./karsilama').kurallarPanelGonder(k));
+  await panel('destek', 'Destek paneli', (k) => require('./ticket').panelGonder(k));
+  await panel('basvuruPanel', 'Başvuru paneli', (k) => mcMod.basvuruPanelGonder(k));
+  await panel('hesap', 'Hesap bağlama paneli', (k) => require('./hesap').panelGonder(k));
+  await panel('yetkiliBasvuruPanel', 'Yetkili başvuru paneli', (k) => require('./yetkili').basvuruPanelGonder(k));
+  await panel('vip', 'VIP paneli', async (k) => { const yt = require('../core/yetki'); await k.send({ files: [cizim.vipKart({ sunucu: mcMod.ayar(g.id).ad, paketler: yt.VIPLER.slice().reverse() })], embeds: [E(null, `${yt.VIPLER.slice().reverse().map((v) => `${v.emoji} **${v.ad}** — **${v.carpan}x** XP ve günlük ödül, özel rol ve renk`).join('\n')}\n🚀 **Sunucu takviyecileri** 1.25x XP ve takviye başına 2.500 coin alır.\n\nKendi durumun için \`/vip durum\`.`, R.altin).setImage('attachment://vip.png')] }); });
+  if (kanal('kadro')) await dene('Kadro panosu', async () => { const p = await panelBul(kanal('kadro'), ben); if (p) db.ayarYaz(g.id, 'kadro.mesaj', p.id); await require('./yetkili').kadroYenile(g, true); });
   if (db.ayar(g.id, 'market') === null) db.ayarYaz(g.id, 'market', VARSAYILAN_MARKET.map((u, n) => ({ id: `v${n}`, ...u })));
-  const mcAdres = mcMod.ayar(g.id).adres;
-  if (mcAdres && !db.belge.liste(g.id, 'mcpanel').length) await dene('Durum paneli', () => mcMod.canliPanelKur(g, kDurum));
+  const mcAdres = mcMod.ayar(g.id).adres, kDurum = kanal('durum');
+  if (kDurum && !db.belge.liste(g.id, 'mcpanel').some((p) => g.channels.cache.has(p.kanal))) {
+    await dene('Durum paneli', async () => { const p = await panelBul(kDurum, ben); if (p) db.belge.ekle(g.id, 'mcpanel', { kanal: kDurum.id, mesaj: p.id }); else await mcMod.canliPanelKur(g, kDurum); });
+  }
   if (g.members.me.roles.highest.position <= oyuncu.position) uyarilar.push('Bot rolü yeni rollerin altında kaldı: Sunucu Ayarları → Roller\'den bot rolünü en üste taşı, yoksa rol veremem.');
+  if (rapor.kalan.length) uyarilar.push(`Şu kopyalar silinmedi (içinde üye mesajı var ya da yetkim yetmedi), elle kontrol et: ${rapor.kalan.slice(0, 15).join(', ')}`);
 
-  const kart = await cizim.bannerKart({ ust: 'KURULUM TAMAMLANDI', baslik: mcMod.ayar(g.id).ad || g.name, alt: yapilan.length ? `${yapilan.length} rol ve kanal oluşturuldu` : 'Her şey zaten kuruluydu', logo: true, dosya: 'kurulum' });
-  await i.editReply({ files: [kart], embeds: [E(null, (yapilan.length ? `**Oluşturulanlar**\n${yapilan.join(' ').slice(0, 1800)}\n\n` : '') +
-    `**Sıradaki adımlar**\n✅ \`${mcAdres}\` için canlı durum paneli kuruldu\n${require('../core/rcon').hazir() ? '✅ Konsol bağlantısı (RCON) çalışıyor: hesap doğrulama, ödüller ve oyun içi yönetim açık' : '➡️ `.env` dosyasına RCON bilgilerini gir: hesap doğrulama, oyun içi ödüller ve market teslimatı bununla çalışır'}\n➡️ Yetkililerine \`/yetkili ver\` ile rütbe ver (🌱 Deneme Rehber → 👑 Kurucu)\n➡️ \`/mc oy-ekle\` ile oy sitelerini, \`/hesap-ayar göster\` ile hesap bağlama ödüllerini kontrol et\n➡️ \`/otomod durum\` ile korumaları gözden geçir` +
-    (uyarilar.length ? `\n\n**⚠️ Dikkat**\n${uyarilar.map((u) => `• ${u}`).join('\n')}` : ''), uyarilar.length ? R.altin : R.ok).setImage('attachment://kurulum.png')] });
+  const ozet = [rapor.olusan.length && `🆕 **${rapor.olusan.length}** yeni oluşturuldu`, rapor.bulunan && `♻️ **${rapor.bulunan}** mevcut kanal/rol tanındı ve kullanıldı`, rapor.silinen.length && `🧹 **${rapor.silinen.length}** kopya ${sifirla ? 'ya da eski kanal ' : ''}silindi`].filter(Boolean);
+  const kart = await cizim.bannerKart({ ust: sifirla ? 'KURULUM SIFIRLANDI' : 'KURULUM TAMAMLANDI', baslik: mcMod.ayar(g.id).ad || g.name, alt: rapor.olusan.length ? `${rapor.olusan.length} yeni kanal/rol` : 'Her şey yerli yerinde', logo: true, dosya: 'kurulum' });
+  const rcon = require('../core/rcon'), kopru = require('../core/kopru');
+  const yanitIcerik = { files: [kart], components: [], embeds: [E(null, `${ozet.join('\n') || '✅ Her şey zaten kuruluydu, değişiklik yapılmadı.'}${rapor.olusan.length ? `\n\n**Oluşturulanlar**\n${rapor.olusan.join(' ').slice(0, 1500)}` : ''}\n\n**Sıradaki adımlar**\n${kopru.hazir() ? '✅ AuraKöprü bağlı: hesap eşleme, oyun sohbeti ve ödüller açık' : rcon.hazir() ? '✅ RCON bağlı: hesap doğrulama ve ödüller açık (oyun sohbeti için AuraKöprü eklentisini kur)' : '➡️ Hesap bağlama için sunucuya **AuraKöprü** eklentisini kur ya da RCON\'u aç (README)'}\n➡️ \`${mcAdres}\` için canlı durum paneli: ${kanal('durum') || '—'}\n➡️ Yetkililerine \`/yetkili ver\` ile rütbe ver\n➡️ Bir şey yolunda gitmezse \`/teşhis\`` +
+    (uyarilar.length ? `\n\n**⚠️ Dikkat**\n${uyarilar.map((u) => `• ${u}`).join('\n')}` : ''), uyarilar.length ? R.altin : R.ok).setImage('attachment://kurulum.png')] };
+  // Komutun yazıldığı kanal sıfırlamada silinmiş olabilir: yanıt gidemezse özelden gönder
+  await i.editReply(yanitIcerik).catch(() => i.user.send(yanitIcerik).catch(() => {}));
 }
 
 const sunucuAdi = (g) => require('./minecraft').ayar(g.id).ad;
@@ -185,8 +182,13 @@ module.exports = {
     { data: new SlashCommandBuilder().setName('kurulum').setDescription('Tüm kanalları, rolleri ve panelleri tek komutla kurar').setDefaultMemberPermissions(P.Administrator)
         .addStringOption((o) => o.setName('adres').setDescription('Minecraft sunucu adresi (örn: play.sunucun.com)'))
         .addStringOption((o) => o.setName('ad').setDescription('Sunucunun görünen adı').setMaxLength(40))
-        .addStringOption((o) => o.setName('tür').setDescription('Sunucu türü').addChoices({ name: 'Java', value: 'java' }, { name: 'Bedrock', value: 'bedrock' })),
-      calistir: kurulum },
+        .addStringOption((o) => o.setName('tür').setDescription('Sunucu türü').addChoices({ name: 'Java', value: 'java' }, { name: 'Bedrock', value: 'bedrock' }))
+        .addBooleanOption((o) => o.setName('sıfırla').setDescription('Kurulumun tüm kanallarını silip baştan kurar (roller ve üye verileri korunur)')),
+      calistir: (i) => {
+        if (!i.options.getBoolean('sıfırla')) return kurulum(i);
+        return i.reply({ flags: 64, embeds: [E('⚠️ Kurulum sıfırlansın mı?', 'Kurulumun oluşturduğu **bütün kanallar ve kategoriler** (kopyaları dahil) silinip baştan kurulacak. Bu kanallardaki **mesaj geçmişi kaybolur**.\n\nRoller, rütbeler, seviye/para verileri ve hesap bağlantıları **korunur**.', R.altin)],
+          components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('kurulum:sifirla').setLabel('Evet, sil ve baştan kur').setEmoji('🧨').setStyle(ButtonStyle.Danger), new ButtonBuilder().setCustomId('kurulum:vazgec').setLabel('Vazgeç').setStyle(ButtonStyle.Secondary))] });
+      } },
     { data: new SlashCommandBuilder().setName('duyuru').setDescription('Duyuru kanalına resimli duyuru gönderir').setDefaultMemberPermissions(P.ManageGuild)
         .addStringOption((o) => o.setName('başlık').setDescription('Başlık').setRequired(true).setMaxLength(60))
         .addStringOption((o) => o.setName('metin').setDescription('Duyuru metni (satır başı için \\n yaz)').setRequired(true).setMaxLength(1800))
@@ -275,7 +277,16 @@ module.exports = {
         return yanit(i, E('💓 Sunucu Nabzı — son 24 saat', `💬 Mesaj (${sayi(top('mesaj'))})\n\`${ciz('mesaj')}\`\n🎙️ Ses dakikası (${sayi(top('ses'))})\n\`${ciz('ses')}\`\n\nEn hareketli saat: ${zd(zirve.saat * 3600000, 't')}`, R.bilgi));
       } },
   ],
-  bilesenler: { yardim: (i, _a, ctx) => i.update({ embeds: [yardimEmbed(ctx, i.values[0])], components: [yardimMenu()] }) },
+  bilesenler: {
+    yardim: (i, _a, ctx) => i.update({ embeds: [yardimEmbed(ctx, i.values[0])], components: [yardimMenu()] }),
+    kurulum: async (i, [islem]) => {
+      if (!i.memberPermissions.has(P.Administrator)) return hata(i, 'Bunun için **Yönetici** izni gerekir.');
+      if (islem === 'vazgec') return i.update({ embeds: [E(null, 'Sıfırlama iptal edildi.', R.gri)], components: [] });
+      await i.update({ embeds: [E(null, '🧨 Sıfırlanıyor… Bu birkaç dakika sürebilir. Bitince sonuç burada (kanal silinirse özel mesajla) görünecek.', R.altin)], components: [] });
+      i.deferred = true;
+      return kurulum(i, { sifirla: true });
+    },
+  },
   olaylar: { messageCreate: (m) => { if (m.guild && !m.author?.bot) db.aktivite(m.guild.id, 'mesaj'); } },
   RUTBELER,
 };

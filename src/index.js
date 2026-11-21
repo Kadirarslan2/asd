@@ -119,6 +119,7 @@ function baslat() {
 
   client.once(Events.ClientReady, async () => {
     console.log(`✅ ${client.user.tag} olarak giriş yapıldı — ${client.guilds.cache.size} sunucu`);
+    console.log(`💾 Veritabanı: ${config.dbYol}`);
     const veri = [...y.komutlar.values()].map((k) => k.data.toJSON());
     await komutlariKaydet(client, veri);
     client.on(Events.GuildCreate, (g) => { console.log(`➕ Yeni sunucuya eklendim: ${g.name}`); sunucuyaKaydet(g, veri); });

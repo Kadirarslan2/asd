@@ -21,18 +21,20 @@ const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- Sahte Discord ----------
 function sahteKanal(guild, veri) {
-  const k = { id: String(++sayac), name: veri.name, type: veri.type ?? ChannelType.GuildText, parentId: veri.parent || null, guild, userLimit: veri.userLimit || 0, gonderilen: [], silindi: false, members: new Collection(),
+  const k = { id: String(++sayac), createdTimestamp: Date.now() + sayac, setParent: async (p) => { k.parentId = p.id || p; }, name: veri.name, type: veri.type ?? ChannelType.GuildText, parentId: veri.parent || null, guild, userLimit: veri.userLimit || 0, gonderilen: [], silindi: false, members: new Collection(),
     children: { cache: { get size() { return guild.channels.cache.filter((c) => c.parentId === k.id).size; } } },
     permissionOverwrites: { cache: new Collection(),
       edit: async (hedef, izin) => { const id = hedef.id || hedef, o = k.permissionOverwrites.cache.get(id) || { izin: {} }; Object.assign(o.izin, izin); for (const [ad, v] of Object.entries(izin)) if (v === null) delete o.izin[ad]; o.deny = { has: (f) => Object.entries(o.izin).some(([ad, v]) => v === false && P[ad] === f) }; k.permissionOverwrites.cache.set(id, o); },
       delete: async (id) => { k.permissionOverwrites.cache.delete(id); } },
     isVoiceBased: () => k.type === ChannelType.GuildVoice, isTextBased: () => true,
-    send: async (p) => { const m = { id: String(++sayac), ...p }; k.gonderilen.push(m); return m; },
+    send: async (p) => { const m = { id: String(++sayac), zaman: Date.now() + sayac, ...p }; k.gonderilen.push(m); return m; },
     client: { user: { id: 'bot' } }, webhooklar: [],
     fetchWebhooks: async () => new Collection(k.webhooklar.map((w) => [w.id, w])),
     createWebhook: async (v) => { const w = { id: String(++sayac), name: v.name, owner: { id: 'bot' }, gonderilen: [], send: async (p) => { w.gonderilen.push(p); } }; k.webhooklar.push(w); return w; },
     createInvite: async () => ({ url: 'https://discord.gg/aura123' }),
-    messages: { edit: async (id, p) => { k.gonderilen.push({ duzenle: id, ...p }); }, delete: async () => {}, fetch: async () => new Collection() },
+    messages: { edit: async (id, p) => { k.gonderilen.push({ duzenle: id, ...p }); }, delete: async () => {},
+      // Kanalın mesajları: botun gönderdikleri + testte eklenen üye mesajları
+      fetch: async () => new Collection(k.gonderilen.filter((m) => !m.duzenle && !m.silindi).map((m) => [m.id, { ...m, author: m.author || { id: 'bot', bot: true }, components: m.components || [], attachments: new Collection((m.files || []).map((f, n) => [String(n), f])), createdTimestamp: m.zaman, delete: async () => { m.silindi = true; } }])) },
     setName: async (n) => { k.name = n; }, setUserLimit: async (n) => { k.userLimit = n; }, setRateLimitPerUser: async () => {},
     delete: async () => { k.silindi = true; guild.channels.cache.delete(k.id); }, toString: () => `<#${k.id}>` };
   for (const o of veri.permissionOverwrites || []) { assert.ok(o.type !== undefined || o.id === guild.id, 'izin türü belirtilmeli'); k.permissionOverwrites.cache.set(o.id, { izin: {}, deny: { has: (f) => (o.deny || []).includes(f) } }); }
@@ -42,7 +44,7 @@ function sahteKanal(guild, veri) {
 function sahteSunucu(id = 'g1') {
   const g = { id, name: 'Test Sunucusu', memberCount: 42, afkChannelId: null, ownerId: 'sahip', iconURL: () => null, premiumTier: 0, createdTimestamp: Date.now(), voiceStates: { cache: new Collection() },
     roles: { cache: new Collection() }, channels: { cache: new Collection() }, members: { cache: new Collection() }, client: null };
-  g.roles.create = async (v) => { const r = { id: String(++sayac), name: v.name, position: 1, managed: false, editable: true, permissions: { has: () => false }, toString: () => `<@&${r.id}>` }; g.roles.cache.set(r.id, r); return r; };
+  g.roles.create = async (v) => { const r = { id: String(++sayac), name: v.name, position: 1, managed: false, editable: true, permissions: { has: () => false }, delete: async () => { g.roles.cache.delete(r.id); }, toString: () => `<@&${r.id}>` }; g.roles.cache.set(r.id, r); return r; };
   g.roles.everyone = { id };
   g.yasakli = new Set();
   g.members.ban = async (uid) => { g.yasakli.add(uid.id || uid); };
@@ -140,6 +142,44 @@ const hataMi = (i) => i.yanitlar.some((p) => p.flags === MessageFlags.Ephemeral 
     const kanalSayisi = guild.channels.cache.size, rolSayisi = guild.roles.cache.size;
     await kos('kurulum', yonetici);
     assert.equal(guild.channels.cache.size, kanalSayisi); assert.equal(guild.roles.cache.size, rolSayisi); assert.equal(panel('kanal.kurallar').length, 1);
+  });
+  const panelSayisi = (a) => guild.channels.cache.get(db.ayar(G, a)).gonderilen.filter((m) => !m.duzenle && !m.silindi && (m.components?.length || m.files?.length)).length;
+  await test('veritabanı silinse bile (yeni klasör) kurulum mevcut kanal ve rolleri adından tanır; kopya ya da tekrar panel yok', async () => {
+    const anahtarlar = db.sql.prepare("SELECT anahtar, deger FROM ayar WHERE guild=? AND (anahtar LIKE 'kanal.%' OR anahtar LIKE 'kategori.%' OR anahtar LIKE 'ses.%' OR anahtar LIKE 'rol.%' OR anahtar IN ('yetki.roller','vip.roller','seviyeRolleri','kadro.mesaj'))").all(G);
+    const once = Object.fromEntries(anahtarlar.map((x) => [x.anahtar, x.deger]));
+    db.sql.prepare("DELETE FROM ayar WHERE guild=? AND (anahtar LIKE 'kanal.%' OR anahtar LIKE 'kategori.%' OR anahtar LIKE 'ses.%' OR anahtar LIKE 'rol.%' OR anahtar IN ('yetki.roller','vip.roller','seviyeRolleri','kadro.mesaj'))").run(G);
+    for (const p of db.belge.liste(G, 'mcpanel')) db.belge.sil(p.id);
+    const kanalSay = guild.channels.cache.size, rolSay = guild.roles.cache.size;
+    const i = await kos('kurulum', yonetici);
+    assert.equal(guild.channels.cache.size, kanalSay, 'kanal kopyası oluşmamalı'); assert.equal(guild.roles.cache.size, rolSay, 'rol kopyası oluşmamalı');
+    for (const [a, d] of Object.entries(once)) assert.equal(db.sql.prepare('SELECT deger FROM ayar WHERE guild=? AND anahtar=?').get(G, a)?.deger, d, `${a} aynı öğeye bağlanmalı`);
+    for (const a of ['kanal.kurallar', 'kanal.destek', 'kanal.hesap', 'kanal.basvuruPanel', 'kanal.vip', 'kanal.yetkiliBasvuruPanel', 'kanal.kadro']) assert.equal(panelSayisi(a), 1, `${a} paneli tekrarlanmamalı`);
+    assert.match(duzMetin(i), /mevcut kanal\/rol tanındı/);
+  });
+  await test('önceki kurulumlardan kalan kopyalar temizlenir: boş kopya kanal ve rol silinir, rol üyeleri aktarılır, üye mesajı olan kanal korunur', async () => {
+    const bilgi = db.ayar(G, 'kategori.bilgi'), topluluk = db.ayar(G, 'kategori.topluluk');
+    const kopyaKurallar = await guild.channels.create({ name: '📜・kurallar', type: ChannelType.GuildText, parent: bilgi });
+    await kopyaKurallar.send({ components: [{}], content: 'eski panel' });
+    const kopyaSohbet = await guild.channels.create({ name: '💬・sohbet', type: ChannelType.GuildText, parent: topluluk });
+    kopyaSohbet.gonderilen.push({ id: 'u1', zaman: Date.now(), content: 'selam', author: { id: 'veli', bot: false } });
+    const kopyaKategori = await guild.channels.create({ name: '🔊 SES', type: ChannelType.GuildCategory });
+    const kopyaRol = await guild.roles.create({ name: 'Üye' }); await veli.roles.add(kopyaRol.id);
+    const i = await kos('kurulum', yonetici);
+    assert.ok(!guild.channels.cache.has(kopyaKurallar.id), 'boş kopya kanal silinir'); assert.ok(!guild.channels.cache.has(kopyaKategori.id), 'boş kopya kategori silinir');
+    assert.ok(guild.channels.cache.has(kopyaSohbet.id), 'üye mesajı olan kopya korunur'); assert.match(duzMetin(i), /elle kontrol et/);
+    assert.ok(!guild.roles.cache.has(kopyaRol.id), 'kopya rol silinir'); assert.ok(veli.roles.cache.has(db.ayar(G, 'rol.uye')), 'kopya rolün üyesi asıl role aktarılır');
+  });
+  await test('sıfırla: onay ister; onaylanınca kanallar silinip baştan kurulur, roller korunur', async () => {
+    const eskiKurallar = db.ayar(G, 'kanal.kurallar'), eskiRol = db.ayar(G, 'rol.uye');
+    const s = await kos('kurulum', yonetici, { secenek: { sıfırla: true } });
+    assert.equal(s.yanitlar[0].components[0].components.length, 2, 'onay butonları');
+    assert.equal(db.ayar(G, 'kanal.kurallar'), eskiKurallar, 'onay olmadan hiçbir şey silinmez');
+    assert.ok(hataMi(await bas('kurulum', ['sifirla'], ali)), 'yönetici olmayan sıfırlayamaz');
+    const b = await bas('kurulum', ['sifirla'], yonetici);
+    assert.notEqual(db.ayar(G, 'kanal.kurallar'), eskiKurallar); assert.ok(!guild.channels.cache.has(eskiKurallar));
+    assert.equal(db.ayar(G, 'rol.uye'), eskiRol, 'roller korunur');
+    assert.equal([...guild.channels.cache.values()].filter((c) => c.name === '💬・sohbet').length, 1, 'kopyalar dahil temizlenir');
+    assert.equal(panelSayisi('kanal.kurallar'), 1); assert.match(duzMetin(b), /SIFIRLANDI|yeni oluşturuldu/);
   });
   await test('kuralları kabul et butonu Üye rolünü verir', async () => {
     await bas('kural', ['kabul'], ali);

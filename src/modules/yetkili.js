@@ -17,27 +17,20 @@ const oyunAlKomutu = (g) => db.ayar(g, 'yetki.oyunAl', 'yetki al {oyuncu}');
 
 // ---------- Roller ----------
 // Kurulumda: 6 yetkili rütbesi + Görevde + 4 VIP paketi. Yeni roller botun hemen altına dizilir.
-async function rolleriKur(guild, yapilan = []) {
+async function rolleriKur(guild, rapor) {
+  const { rolSagla } = require('../core/kur');
   const roller = yetki.rolHaritasi(guild.id), vipler = yetki.vipHaritasi(guild.id), sira = [];
-  for (const r of yetki.RUTBELER) {
-    let rol = guild.roles.cache.get(roller[r.id]);
-    if (!rol) { rol = await guild.roles.create({ name: `${r.emoji} ${r.ad}`, color: r.renk, hoist: true, permissions: r.izin, reason: 'Yetkili rütbesi' }); roller[r.id] = rol.id; yapilan.push(`${rol}`); }
-    sira.push(rol);
-  }
+  for (const r of yetki.RUTBELER) { const rol = await rolSagla(guild, roller[r.id], { name: `${r.emoji} ${r.ad}`, color: r.renk, hoist: true, permissions: r.izin }, rapor); roller[r.id] = rol.id; sira.push(rol); }
   const destek = guild.roles.cache.get(db.ayar(guild.id, 'rol.destek'));
   if (destek) sira.push(destek);
-  let gorevde = guild.roles.cache.get(db.ayar(guild.id, 'rol.gorevde'));
-  if (!gorevde) { gorevde = await guild.roles.create({ name: '🟢 Görevde', color: 0x2ee66b, permissions: [] }); db.ayarYaz(guild.id, 'rol.gorevde', gorevde.id); yapilan.push(`${gorevde}`); }
-  sira.push(gorevde);
-  for (const v of yetki.VIPLER) {
-    let rol = guild.roles.cache.get(vipler[v.id]);
-    if (!rol) { rol = await guild.roles.create({ name: `${v.emoji} ${v.ad}`, color: v.renk, hoist: true, permissions: [] }); vipler[v.id] = rol.id; yapilan.push(`${rol}`); }
-    sira.push(rol);
-  }
+  const gorevde = await rolSagla(guild, db.ayar(guild.id, 'rol.gorevde'), { name: '🟢 Görevde', color: 0x2ee66b }, rapor);
+  db.ayarYaz(guild.id, 'rol.gorevde', gorevde.id); sira.push(gorevde);
+  for (const v of yetki.VIPLER) { const rol = await rolSagla(guild, vipler[v.id], { name: `${v.emoji} ${v.ad}`, color: v.renk, hoist: true }, rapor); vipler[v.id] = rol.id; sira.push(rol); }
   db.ayarYaz(guild.id, 'yetki.roller', roller); db.ayarYaz(guild.id, 'vip.roller', vipler);
   // Sıralama: Kurucu en üstte, VIP'ler altta; hepsi botun rolünün altında
   const ust = guild.members.me.roles.highest.position;
-  if (guild.roles.setPositions && ust > sira.length) await guild.roles.setPositions(sira.map((r, k) => ({ role: r.id, position: ust - 1 - k }))).catch(() => yapilan.push('⚠️ Roller sıralanamadı; Sunucu Ayarları → Roller\'den yetkili rollerini üste taşı'));
+  const dogruSirada = sira.every((r, k) => k === 0 || sira[k - 1].position > r.position);
+  if (!dogruSirada && guild.roles.setPositions && ust > sira.length) await guild.roles.setPositions(sira.map((r, k) => ({ role: r.id, position: ust - 1 - k }))).catch(() => rapor.kalan.push('rol sıralaması (Sunucu Ayarları → Roller\'den yetkili rollerini üste taşı)'));
   return { roller, vipler };
 }
 

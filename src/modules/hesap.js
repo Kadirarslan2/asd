@@ -36,7 +36,7 @@ async function baglamaBaslat(i, nickHam) {
     // Sunucu konsol bağlantısı yoksa doğrulama yapılamaz: hesap "doğrulanmamış" bağlanır, oyun içi ödül verilmez
     if (sahip && sahip.user !== i.user.id) return hata(i, 'Bu Minecraft adı başka bir üyede kayıtlı.');
     db.uyeYaz(g, i.user.id, { mc_nick: nick, mc_dogrulandi: 0 });
-    return yanit(i, E(null, `🔗 **${nick}** profiline bağlandı, ancak **doğrulanmadı**.\nSunucu konsol bağlantısı (RCON) henüz ayarlanmadığı için oyun içi doğrulama ve bağlama ödülü şu an kapalı. Yetkililer açınca \`/hesap bağla\` ile tekrar doğrulayabilirsin.`, R.altin).setThumbnail(cizim.kafaUrl(nick)), true);
+    return yanit(i, E(null, `🔗 **${nick}** profiline bağlandı, ancak **doğrulanmadı**.\nBot Minecraft sunucusuna henüz bağlanmadığı için oyun içi doğrulama ve bağlama ödülü kapalı. **Yetkililer için:** sunucuya AuraKöprü eklentisini kurup botun \`.env\` dosyasına \`KOPRU_URL\` ve \`KOPRU_ANAHTAR\` yazın (ya da RCON'u açın), sonra botu yeniden başlatın. \`/teşhis\` neyin eksik olduğunu gösterir.`, R.altin).setThumbnail(cizim.kafaUrl(nick)), true);
   }
   await i.deferReply({ flags: 64 });
   let cevrimici;

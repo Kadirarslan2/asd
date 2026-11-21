@@ -47,6 +47,18 @@ Bot ile **auracraft.net.tr** sunucusunu birbirine bağlayan küçük bir Paper e
 
 Eklentinin ayarları `plugins/AuraKopru/config.yml` dosyasında: sohbet köprüsünü, ölüm bildirimlerini açıp kapatabilir, Discord mesajlarının oyundaki biçimini değiştirebilirsin. Kaynak kodu `eklenti/AuraKopru/` klasöründe; yeniden derlemek için `bash eklenti/AuraKopru/derle.sh` (Java 17+).
 
+### Hesap bağlama "doğrulanmadı" diyorsa
+
+Bu, botun Minecraft sunucusuna henüz bağlanamadığı anlamına gelir. Discord'da **`/teşhis`** yaz; AuraKöprü ve RCON satırları neyin eksik olduğunu söyler.
+
+| `/teşhis` ne diyor | Çözüm |
+|---|---|
+| AuraKöprü bağlı değil, RCON ayarlı değil | `.env`'e `KOPRU_URL` + `KOPRU_ANAHTAR` (önerilen) ya da RCON bilgilerini yaz, **botu kapatıp yeniden aç** (.env yalnızca açılışta okunur) |
+| AuraKöprü anahtarı yanlış | Sunucudaki `plugins/AuraKopru/config.yml` → `anahtar` ile `.env` → `KOPRU_ANAHTAR` birebir aynı olmalı (boşluk olmadan) |
+| AuraKöprü'ye ulaşılamadı | Eklenti kurulu ve sunucu açık mı? Bot başka makinedeyse 8765 portu açık mı? Bot ile sunucu aynı makinedeyse `KOPRU_URL=http://127.0.0.1:8765` yaz |
+| RCON şifresi yanlış | `server.properties` → `rcon.password` ile `.env` → `MC_RCON_PASSWORD` aynı olmalı |
+| RCON bağlantısı kurulamadı (ECONNREFUSED / zaman aşımı) | `enable-rcon=true` yapıp **sunucuyu yeniden başlat**; `MC_RCON_HOST` doğru mu (aynı makinedeyse `127.0.0.1`); port güvenlik duvarında açık mı. Birçok hazır hosting RCON'a izin vermez: o zaman AuraKöprü kullan |
+
 ## RCON (isteğe bağlı)
 
 AuraKöprü kuruluysa RCON gerekmez. Köprü kuramıyorsan ya da konsol komutlarının çıktısını görmek istiyorsan RCON'u da açabilirsin. Minecraft sunucusunun `server.properties` dosyasında:
@@ -124,7 +136,12 @@ Oyun içi rütbe komutları tahmine dayalıdır (`kurucu`, `admin`, `moderator`,
 - **🛡️ Yetkili:** mod-log, başvurular, yetkili-sohbet, yetkili-duyuru, şikayetler, yetkili-başvuruları, cezalı, 🎙️ Yetkili Toplantı
 - **Market:** oyun içine teslim edilen hazır ürünler (elmas, altın elma, tecrübe şişesi, demir, yemek, roket)
 
-İkinci kez çalıştırırsan yalnızca eksikleri tamamlar.
+`/kurulum` istediğin kadar çalıştırılabilir:
+- Var olan kanal ve rolleri (adından da) tanır, **yalnızca eksikleri** ekler; panelleri tekrar göndermez.
+- Önceki kurulumlardan kalan **kopyaları temizler**: boş kopya kanalları ve kopya rolleri siler (kopya roldeki üyeler asıl role aktarılır). İçinde üye mesajı olan kopya kanallara dokunmaz, sana listeler.
+- `/kurulum sıfırla:True` → onay sorar; kurulumun bütün kanallarını (kopyalarıyla) silip baştan kurar. Roller, rütbeler, seviye/para ve hesap bağlantıları korunur.
+
+Veritabanı `C:\Users\<kullanıcı>\AuraCraftBot\bot.sqlite` dosyasındadır; botu yeni bir klasöre çıkarsan da ayarlar ve veriler kaybolmaz. (Eski sürümden kalan `data` klasörü varsa o kullanılmaya devam eder.)
 
 ## Özellikler
 
