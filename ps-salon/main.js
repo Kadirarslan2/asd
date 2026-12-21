@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -116,6 +116,62 @@ ipcMain.handle('print:html', async (_e, html) => {
 });
 
 ipcMain.handle('app:dataPath', () => DATA_DIR);
+
+// ---------------------------------------------------------------
+// Oyun kapakları: Steam mağazasından arama ve kapak indirme
+// (kullanıcının bilgisayarında internet varken çalışır; indirilen
+//  kapak veri dosyasına kaydedilir, sonra internetsiz de görünür)
+// ---------------------------------------------------------------
+const MOCK_COVERS = process.env.PS_SALON_MOCK_COVERS === '1'; // yalnızca otomatik test için
+const TEST_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAFklEQVR4nGNkYPjPwMDAxMDAwMDAAAAPIAEG2r9cygAAAABJRU5ErkJggg==';
+
+function coverUrls(id) {
+  return [
+    `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${id}/library_600x900_2x.jpg`,
+    `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${id}/library_600x900.jpg`,
+    `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_600x900_2x.jpg`,
+    `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_600x900.jpg`,
+    `https://cdn.akamai.steamstatic.com/steam/apps/${id}/library_600x900.jpg`,
+    `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${id}/header.jpg`,
+    `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/header.jpg`,
+  ];
+}
+
+async function fetchWithTimeout(url, ms = 12000) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try { return await net.fetch(url, { signal: ctrl.signal }); } finally { clearTimeout(t); }
+}
+
+ipcMain.handle('cover:search', async (_e, term) => {
+  if (MOCK_COVERS) return { ok: true, items: [1, 2, 3].map(i => ({ id: 1000 + i, name: `${term} (test ${i})` })) };
+  try {
+    const url = `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(term)}&l=turkish&cc=TR`;
+    const res = await fetchWithTimeout(url);
+    if (!res.ok) return { ok: false, error: `Sunucu yanıtı: ${res.status}` };
+    const j = await res.json();
+    return { ok: true, items: (j.items || []).slice(0, 12).map(it => ({ id: it.id, name: it.name })) };
+  } catch (e) {
+    return { ok: false, error: 'İnternete bağlanılamadı. Bağlantınızı kontrol edip tekrar deneyin.' };
+  }
+});
+
+ipcMain.handle('cover:fetch', async (_e, id) => {
+  if (MOCK_COVERS) return { ok: true, dataUrl: 'data:image/png;base64,' + TEST_PNG, portrait: true };
+  for (const url of coverUrls(id)) {
+    try {
+      const res = await fetchWithTimeout(url);
+      if (!res.ok) continue;
+      const type = res.headers.get('content-type') || 'image/jpeg';
+      if (!type.startsWith('image/')) continue;
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length < 1000) continue;
+      return { ok: true, dataUrl: `data:${type};base64,${buf.toString('base64')}`, portrait: url.includes('library_600x900') };
+    } catch (_) { /* sıradaki adresi dene */ }
+  }
+  return { ok: false, error: 'Bu oyun için kapak bulunamadı' };
+});
+
 
 app.whenReady().then(() => {
   ensureDirs();

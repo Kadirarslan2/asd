@@ -32,7 +32,10 @@ npm run dist:setup    # kurulum sihirbazlı .exe (masaüstü kısayolu oluşturu
 ### Oyunlar
 - Her masada **hangi oyunun oynandığı** kapak resmiyle birlikte görünür (PES 2021, eFootball, FIFA 23, EA FC 25, NBA 2K25, Tekken 8, Mortal Kombat 11, UFC 5, GTA V, Call of Duty, Gran Turismo 7, F1 24, Minecraft…)
 - Oyun sırasında **oyun değiştirilebilir**; oynanan tüm oyunlar fişe ve geçmişe yazılır
-- **Oyunlar** sayfasından oyun ekleme/silme. Hazır kapaklar oyunun türüne göre çizilir; isterseniz **gerçek kapak resmini yükleyebilirsiniz**
+- **Gerçek oyun kapakları**: uygulama ilk açılışta (internet varsa) oyunların kapaklarını Steam mağazasından otomatik indirir ve kaydeder; sonra internetsiz de görünür
+- **Oyunlar → 🌐 Kapakları İnternetten İndir**: kapağı olmayan tüm oyunlar için tekrar dener
+- Oyuna tıklayıp **🌐 İnternetten Bul**: oyunu adıyla arar, çıkan kapaklardan doğrusunu seçersiniz
+- Steam'de olmayan oyunlar (Fortnite, Gran Turismo 7, UFC 5, Minecraft) için **📷 Kapak Resmi Yükle** ile kendi resminizi seçin. Kapak bulunamazsa oyunun türüne göre çizilmiş hazır kapak gösterilir
 - Raporlarda **en çok oynanan oyunlar**
 
 ### Masalar / Odalar

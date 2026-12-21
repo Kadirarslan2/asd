@@ -1098,6 +1098,7 @@ function renderGames() {
     <div class="toolbar">
       <div class="muted" style="font-size:16px">Masalarda seçilebilecek oyunlar. Kapağa tıklayarak düzenleyebilir, kendi kapak resminizi yükleyebilirsiniz.</div>
       <div class="spacer"></div>
+      <button class="btn btn-lg" data-act="covers-all">🌐 Kapakları İnternetten İndir</button>
       <button class="btn btn-accent btn-lg" data-act="game-add">＋ Oyun Ekle</button>
     </div>
     <div class="game-grid big">
@@ -1117,10 +1118,12 @@ function gameForm(g) {
   const preview = () => (data.image ? `<img src="${data.image}" alt="">` : window.gameCoverSvg(data.name || 'Yeni Oyun', data.genre));
   openModal({
     title: isNew ? '🕹 Yeni Oyun' : `🕹 ${esc(g.name)}`,
+    wide: true,
     body: `
-      <div style="display:grid;grid-template-columns:150px 1fr;gap:18px">
+      <div style="display:grid;grid-template-columns:190px 1fr;gap:18px">
         <div class="form">
           <div class="game-cover" id="gfPrev">${preview()}</div>
+          <button class="btn btn-accent" id="gfWeb">🌐 İnternetten Bul</button>
           <label class="btn">📷 Kapak Resmi Yükle<input type="file" id="gfFile" accept="image/*" hidden></label>
           <button class="btn btn-sm" id="gfClr" ${data.image ? '' : 'disabled'}>Resmi kaldır</button>
         </div>
@@ -1130,6 +1133,11 @@ function gameForm(g) {
             <select class="input" id="gfGenre">${Object.entries(window.GAME_GENRES).map(([k, v]) => `<option value="${k}" ${k === data.genre ? 'selected' : ''}>${v.name}</option>`).join('')}</select></div>
           <label class="check"><input type="checkbox" id="gfActive" ${data.active ? 'checked' : ''}> Masa açarken listede göster</label>
         </div>
+      </div>
+      <div id="gfSearch" class="mt" hidden>
+        <div class="row"><input class="input" id="gfQ" placeholder="Oyun adı yazın"><button class="btn btn-accent" id="gfGo">🔍 Ara</button></div>
+        <div class="hint mt">Doğru kapağa dokunun; kapak indirilip kaydedilir.</div>
+        <div id="gfResults" class="game-grid mt"></div>
       </div>`,
     foot: `
       ${!isNew ? '<button class="btn btn-red" id="gfDel" style="margin-right:auto">🗑 Sil</button>' : ''}
@@ -1145,10 +1153,44 @@ function gameForm(g) {
         try { data.image = await resizeImage(f, 400); upd(); } catch (_) { toast('Resim okunamadı', 'err'); }
       };
       $('#gfClr', m).onclick = () => { data.image = null; upd(); };
+      const doSearch = async () => {
+        const q = $('#gfQ', m).value.trim();
+        if (!q) return;
+        const box = $('#gfResults', m);
+        box.innerHTML = '<div class="empty-state">Aranıyor...</div>';
+        const r = await window.api.coverSearch(q);
+        if (!r.ok) { box.innerHTML = `<div class="empty-state red">${esc(r.error)}</div>`; return; }
+        if (!r.items.length) { box.innerHTML = '<div class="empty-state">Sonuç bulunamadı. Farklı yazmayı deneyin (ör. "Tekken" yerine "Tekken 8") veya resmi kendiniz yükleyin.</div>'; return; }
+        box.innerHTML = r.items.map(it => `
+          <button class="game-tile" data-sid="${it.id}" title="${esc(it.name)}">
+            <div class="game-cover"><img data-steam="${it.id}" alt=""></div>
+            <div class="game-tile-name" style="font-size:12px">${esc(it.name)}</div>
+          </button>`).join('');
+        bindPreviewFallback(box);
+        $$('[data-sid]', box).forEach(b => b.onclick = async () => {
+          b.style.opacity = '.5';
+          const nm = $('#gfName', m);
+          const img = await downloadCover(+b.dataset.sid);
+          b.style.opacity = '';
+          if (!img) return toast('Bu kapak indirilemedi, başka birini seçin', 'err');
+          data.image = img; data.steamId = +b.dataset.sid;
+          if (!nm.value.trim()) { nm.value = b.title; data.name = b.title; }
+          $$('[data-sid]', box).forEach(x => x.classList.toggle('on', x === b));
+          upd();
+          toast('Kapak seçildi. Kaydet\'e basmayı unutmayın.', 'ok');
+        });
+      };
+      $('#gfWeb', m).onclick = () => {
+        $('#gfSearch', m).hidden = false;
+        $('#gfQ', m).value = $('#gfName', m).value.trim();
+        if ($('#gfQ', m).value) doSearch(); else $('#gfQ', m).focus();
+      };
+      $('#gfGo', m).onclick = doSearch;
+      $('#gfQ', m).onkeydown = e => { if (e.key === 'Enter') doSearch(); };
       $('#gfSave', m).onclick = () => {
         const name = $('#gfName', m).value.trim();
         if (!name) return toast('Oyunun adını yazın', 'err');
-        const out = { name, genre: data.genre, image: data.image, active: $('#gfActive', m).checked };
+        const out = { name, genre: data.genre, image: data.image, steamId: data.steamId || null, active: $('#gfActive', m).checked };
         if (isNew) db.games.push({ id: uid(), ...out });
         else {
           Object.assign(game(g.id), out);
@@ -1163,6 +1205,125 @@ function gameForm(g) {
         save(); render(); toast('Oyun silindi', 'ok');
       };
     },
+  });
+}
+
+/* ---------- İnternetten kapak (Steam) ---------- */
+// Varsayılan oyunların Steam mağaza numaraları. Listede olmayan oyunlar adla aranır.
+const STEAM_IDS = {
+  'PES 2021': 1259970, 'eFootball': 1665460, 'FIFA 23': 1811260, 'EA FC 25': 2669320, 'NBA 2K25': 2878980,
+  'Mortal Kombat 11': 976310, 'Tekken 8': 1778820, 'GTA V': 271590, 'Red Dead Redemption 2': 1174180,
+  'Spider-Man 2': 2651280, 'God of War': 1593500, 'Call of Duty': 1938090, 'F1 24': 2488620,
+  'Need for Speed': 1846380, 'Rocket League': 252950, 'It Takes Two': 1426210,
+};
+const steamPreviewUrls = id => [
+  `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${id}/library_600x900.jpg`,
+  `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_600x900.jpg`,
+  `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${id}/header.jpg`,
+];
+const normName = s => String(s).toLowerCase().replace(/[^a-z0-9ğüşıöç]+/g, ' ').trim();
+
+// Kapağı küçültüp veri dosyasına sığacak boyuta getir
+function resizeDataUrl(dataUrl, width = 400) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onerror = reject;
+    img.onload = () => {
+      const s = Math.min(1, width / img.width);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * s));
+      c.height = Math.max(1, Math.round(img.height * s));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', 0.86));
+    };
+    img.src = dataUrl;
+  });
+}
+
+async function downloadCover(steamId) {
+  const r = await window.api.coverFetch(steamId);
+  if (!r || !r.ok) return null;
+  return resizeDataUrl(r.dataUrl);
+}
+
+// Önizleme resmi yüklenemezse sıradaki adresi dene
+function bindPreviewFallback(root) {
+  $$('img[data-steam]', root).forEach(img => {
+    const urls = steamPreviewUrls(img.dataset.steam);
+    let i = 0;
+    img.addEventListener('error', () => {
+      i++;
+      if (i < urls.length) img.src = urls[i];
+      else img.replaceWith(Object.assign(document.createElement('div'), { className: 'no-game', textContent: '?' }));
+    });
+    img.src = urls[0];
+  });
+}
+
+async function findSteamId(g) {
+  if (g.steamId) return g.steamId;
+  if (STEAM_IDS[g.name]) return STEAM_IDS[g.name];
+  const r = await window.api.coverSearch(g.name);
+  if (!r.ok || !r.items.length) return null;
+  const q = normName(g.name).split(' ');
+  const hit = r.items.find(it => { const n = normName(it.name); return q.every(w => n.includes(w)); });
+  return hit ? hit.id : null;
+}
+
+let coverJobRunning = false;
+async function downloadAllCovers({ silent = false, onlyMissing = true } = {}) {
+  if (coverJobRunning) return;
+  coverJobRunning = true;
+  const list = db.games.filter(g => !onlyMissing || !g.image);
+  const ok = [], fail = [];
+  let offline = false;
+  if (!silent) {
+    openModal({
+      title: '🌐 Oyun kapakları indiriliyor',
+      body: `<div style="font-size:17px" id="dlStatus">Hazırlanıyor...</div><div class="bar-track mt" style="height:18px"><div class="bar-fill" id="dlBar" style="width:0"></div></div>`,
+    });
+  }
+  for (let i = 0; i < list.length; i++) {
+    const g = list[i];
+    const st = $('#dlStatus');
+    if (st) st.innerHTML = `${i + 1} / ${list.length} · <b>${esc(g.name)}</b>`;
+    const bar = $('#dlBar');
+    if (bar) bar.style.width = `${(i / list.length) * 100}%`;
+    try {
+      const id = await findSteamId(g);
+      if (!id) { fail.push(g.name); continue; }
+      const img = await downloadCover(id);
+      if (!img) { fail.push(g.name); continue; }
+      const target = game(g.id);
+      if (target) { target.image = img; target.steamId = id; ok.push(g.name); save(); }
+    } catch (e) {
+      fail.push(g.name);
+    }
+    // İlk iki deneme de başarısızsa büyük ihtimalle internet yok
+    if (i === 1 && !ok.length) {
+      const probe = await window.api.coverSearch('Tekken');
+      if (!probe.ok) { offline = true; fail.push(...list.slice(i + 1).map(x => x.name)); break; }
+    }
+  }
+  coverJobRunning = false;
+  if (ok.length) db.settings.coversDownloaded = true;
+  save();
+  if (['games', 'rooms'].includes(ui.view)) render();
+  renderDrawer();
+  if (silent) {
+    if (ok.length) toast(`🎮 ${ok.length} oyunun kapak resmi indirildi`, 'ok', 5000);
+    return;
+  }
+  openModal({
+    title: offline ? '⚠ İnternete bağlanılamadı' : '✔ Kapak indirme bitti',
+    body: offline
+      ? `<div style="font-size:16px">İnternet bağlantısı yok gibi görünüyor. Bağlantıyı kontrol edip tekrar deneyin.</div>`
+      : `<div style="font-size:16px;line-height:1.6">
+          <b class="green">${ok.length}</b> oyunun kapağı indirildi.
+          ${fail.length ? `<div class="mt"><b>Kapağı bulunamayanlar (${fail.length}):</b><br>${fail.map(esc).join(', ')}</div>
+          <div class="hint mt">Bu oyunlar Steam mağazasında olmadığı için otomatik bulunamadı (ör. Fortnite, Gran Turismo 7, UFC 5, Minecraft). Oyuna tıklayıp "📷 Kapak Resmi Yükle" ile bilgisayarınızdaki resmi seçebilirsiniz.</div>` : ''}
+        </div>`,
+    foot: '<button class="btn btn-accent btn-lg" data-act="modal-close">Tamam</button>',
   });
 }
 
@@ -1691,6 +1852,7 @@ const ACT = {
     startSession(ui.roomId, { players: f.players, limitMin: f.limit, gameId: f.gameId });
   },
   'game-add': () => gameForm(null),
+  'covers-all': () => downloadAllCovers(),
   'game-edit': el => gameForm(game(el.dataset.id)),
   'ui-scale': el => { db.settings.uiScale = +el.dataset.v; applyScale(); save(); render(); },
   pause: () => togglePause(ui.roomId),
@@ -1877,6 +2039,7 @@ function tick() {
   if (!data) save(true);
   applyScale();
   render();
+  if (!db.settings.coversDownloaded && db.games.some(g => !g.image)) setTimeout(() => downloadAllCovers({ silent: true }), 1500);
   tick();
   setInterval(tick, 1000);
   window.api.dataPath().then(p => { const el = $('#dataPath'); if (el) el.textContent = p; });

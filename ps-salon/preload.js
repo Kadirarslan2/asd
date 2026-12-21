@@ -9,4 +9,6 @@ contextBridge.exposeInMainWorld('api', {
   printHtml: html => ipcRenderer.invoke('print:html', html),
   dataPath: () => ipcRenderer.invoke('app:dataPath'),
   setZoom: f => webFrame.setZoomFactor(f),
+  coverSearch: term => ipcRenderer.invoke('cover:search', term),
+  coverFetch: id => ipcRenderer.invoke('cover:fetch', id),
 });
