@@ -21,7 +21,19 @@ npm run dist          # dist/ klasörüne taşınabilir (kurulumsuz) .exe
 npm run dist:setup    # kurulum sihirbazlı .exe (masaüstü kısayolu oluşturur)
 ```
 
+## Kolay kullanım
+
+- Büyük yazılar ve büyük düğmeler. **Ayarlar → Yazı ve Düğme Boyutu** bölümünden *Normal / Büyük / Çok Büyük* seçilebilir (klavyede `Ctrl +` / `Ctrl −`).
+- Masa açmak 3 adımda yapılır: **1. Hangi oyun? → 2. Kaç kişi? → 3. Ne kadar süre?** → **MASAYI AÇ**
+- Açık masada ekranda yalnızca gerekenler görünür: süre, tutar, **Durdur**, **Süre Ekle**, ürün resimleri ve **HESABI KAPAT**. Seyrek kullanılan işlemler "Diğer işlemler" altında durur.
+
 ## Özellikler
+
+### Oyunlar
+- Her masada **hangi oyunun oynandığı** kapak resmiyle birlikte görünür (PES 2021, eFootball, FIFA 23, EA FC 25, NBA 2K25, Tekken 8, Mortal Kombat 11, UFC 5, GTA V, Call of Duty, Gran Turismo 7, F1 24, Minecraft…)
+- Oyun sırasında **oyun değiştirilebilir**; oynanan tüm oyunlar fişe ve geçmişe yazılır
+- **Oyunlar** sayfasından oyun ekleme/silme. Hazır kapaklar oyunun türüne göre çizilir; isterseniz **gerçek kapak resmini yükleyebilirsiniz**
+- Raporlarda **en çok oynanan oyunlar**
 
 ### Masalar / Odalar
 - Masa/oda **ekleme, düzenleme, silme** (PS5, PS4, VIP Oda, Xbox, Simülatör…)

@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
   load: () => ipcRenderer.invoke('db:load'),
@@ -8,4 +8,5 @@ contextBridge.exposeInMainWorld('api', {
   saveText: (name, content) => ipcRenderer.invoke('file:saveText', { name, content }),
   printHtml: html => ipcRenderer.invoke('print:html', html),
   dataPath: () => ipcRenderer.invoke('app:dataPath'),
+  setZoom: f => webFrame.setZoomFactor(f),
 });

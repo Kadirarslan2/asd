@@ -61,6 +61,7 @@ function defaultData() {
       receiptFooter: 'Bizi tercih ettiğiniz için teşekkürler! Yine bekleriz.',
       address: '',
       phone: '',
+      uiScale: 1.1,
     },
     categories: ['İçecekler', 'Sıcak İçecekler', 'Atıştırmalık', 'Çikolata & Tatlı', 'Yiyecek'],
     rooms: [
@@ -99,9 +100,21 @@ function defaultData() {
       P('Hamburger', 'Yiyecek', 180, 'hamburger', null),
       P('Pizza Dilimi', 'Yiyecek', 120, 'pizza', null),
     ],
+    games: defaultGames(),
     history: [],
     nextNo: 1,
   };
+}
+
+function defaultGames() {
+  const G = (name, genre) => ({ id: uid(), name, genre, image: null, active: true });
+  return [
+    G('PES 2021', 'futbol'), G('eFootball', 'futbol'), G('FIFA 23', 'futbol'), G('EA FC 25', 'futbol'),
+    G('NBA 2K25', 'basketbol'), G('Mortal Kombat 11', 'dovus'), G('Tekken 8', 'dovus'), G('UFC 5', 'ring'),
+    G('GTA V', 'sehir'), G('Red Dead Redemption 2', 'macera'), G('Spider-Man 2', 'macera'), G('God of War', 'macera'),
+    G('Call of Duty', 'savas'), G('Fortnite', 'savas'), G('Gran Turismo 7', 'yaris'), G('F1 24', 'yaris'),
+    G('Need for Speed', 'yaris'), G('Rocket League', 'yaris'), G('It Takes Two', 'aile'), G('Minecraft', 'yapi'),
+  ];
 }
 
 let db = null;
@@ -113,6 +126,7 @@ function migrate(d) {
   d.categories = d.categories || def.categories;
   d.rooms = d.rooms || [];
   d.products = d.products || [];
+  d.games = d.games || defaultGames();
   d.history = d.history || [];
   d.nextNo = d.nextNo || (d.history.length + 1);
   return d;
@@ -127,6 +141,7 @@ function save(immediate = false) {
 
 const room = id => db.rooms.find(r => r.id === id);
 const product = id => db.products.find(p => p.id === id);
+const game = id => db.games.find(g => g.id === id);
 
 /* ------------------------------------------------------------------ *
  *  Ücret hesaplama
@@ -178,7 +193,7 @@ function roomStatus(r, now = Date.now()) {
   if (s.pausedAt) return 'paused';
   return 'active';
 }
-const STATUS_LABEL = { empty: 'Boş', active: 'Açık', paused: 'Duraklatıldı', alarm: 'Süre Doldu' };
+const STATUS_LABEL = { empty: 'BOŞ', active: 'DOLU', paused: 'DURDU', alarm: 'SÜRE DOLDU' };
 
 /* ------------------------------------------------------------------ *
  *  UI durumu
@@ -197,7 +212,7 @@ const ui = {
   histFrom: dayStart(),
   histTo: dayStart(),
   histSearch: '',
-  openForm: { players: 2, mode: 'open', limit: 60 },
+  openForm: { gameId: null, players: 2, limit: null },
 };
 
 /* ------------------------------------------------------------------ *
@@ -298,6 +313,12 @@ function prodImg(p) {
   if (!p) return window.productArtSvg('nargile');
   return p.image ? `<img src="${p.image}" alt="">` : window.productArtSvg(p.art);
 }
+function gameImg(g, fallbackName = '') {
+  if (!g) return window.gameCoverSvg(fallbackName || 'Oyun', 'diger');
+  return g.image ? `<img src="${g.image}" alt="">` : window.gameCoverSvg(g.name, g.genre);
+}
+function sessionGameImg(s) { return s.gameId || s.gameName ? gameImg(game(s.gameId), s.gameName) : ''; }
+
 function itemImg(it) {
   const p = product(it.pid);
   return p ? prodImg(p) : window.productArtSvg(it.art);
@@ -306,7 +327,7 @@ function itemImg(it) {
 /* ------------------------------------------------------------------ *
  *  Navigasyon
  * ------------------------------------------------------------------ */
-const VIEW_TITLES = { rooms: 'Masalar / Odalar', products: 'Ürünler & Stok', reports: 'Raporlar', history: 'Hesap Geçmişi', settings: 'Ayarlar' };
+const VIEW_TITLES = { rooms: 'Masalar / Odalar', games: 'Oyunlar', products: 'Ürünler & Stok', reports: 'Raporlar', history: 'Hesap Geçmişi', settings: 'Ayarlar' };
 
 function setView(v) {
   ui.view = v;
@@ -317,7 +338,7 @@ function setView(v) {
 }
 
 function render() {
-  const fn = { rooms: renderRooms, products: renderProducts, reports: renderReports, history: renderHistory, settings: renderSettings }[ui.view];
+  const fn = { rooms: renderRooms, games: renderGames, products: renderProducts, reports: renderReports, history: renderHistory, settings: renderSettings }[ui.view];
   const view = $('#view');
   const st = view.scrollTop;
   view.innerHTML = fn();
@@ -373,32 +394,30 @@ function roomCard(r, now) {
     return `
       <div class="room-card st-empty${sel}" data-act="room-open" data-id="${r.id}" data-card="${r.id}">
         <div class="room-head">
-          <div><div class="room-name">${esc(r.name)}</div><div class="room-type"><span class="badge type">${esc(r.type)}</span></div></div>
-          <span class="badge empty" data-live="badge">Boş</span>
+          <div><div class="room-name">${esc(r.name)}</div><div class="room-type">${esc(r.type)} · ${money(num(r.rate2))} / saat</div></div>
+          <span class="badge empty">BOŞ</span>
         </div>
-        <div class="room-timer muted">00:00:00</div>
-        <div class="room-meta"><span>Saatlik: <b>${money(num(r.rate2))}</b></span>${r.rate4 ? `<span>4 kol: <b>${money(num(r.rate4))}</b></span>` : ''}</div>
-        <div class="row" style="margin-top:auto">
-          <button class="btn btn-green btn-sm grow" data-act="quick-start" data-id="${r.id}">▶ Hızlı Aç</button>
-          <button class="btn btn-sm" data-act="room-edit" data-id="${r.id}" title="Düzenle">✎</button>
-        </div>
+        <div class="room-empty-big">🎮</div>
+        <button class="btn btn-green btn-lg btn-block" data-act="room-open" data-id="${r.id}">▶ MASAYI AÇ</button>
       </div>`;
   }
   const rem = remainingMs(s, now);
+  const gName = s.gameName || '';
   return `
     <div class="room-card st-${st}${sel}" data-act="room-open" data-id="${r.id}" data-card="${r.id}">
       <div class="room-head">
-        <div><div class="room-name">${esc(r.name)}</div><div class="room-type"><span class="badge type">${esc(r.type)}</span> · ${s.players} kol</div></div>
-        <span class="badge ${st}" data-live="badge">${STATUS_LABEL[st]}</span>
+        <div><div class="room-name">${esc(r.name)}</div><div class="room-type">${esc(r.type)} · ${s.players === 4 ? '3-4' : '1-2'} kişi</div></div>
+        <span class="badge ${st}">${STATUS_LABEL[st]}</span>
       </div>
-      <div class="room-timer" data-live="timer">${fmtDur(elapsedMs(s, now))}</div>
-      <div class="room-meta">
-        <span>Açılış: <b>${fmtTime(s.start)}</b></span>
-        ${rem !== null ? `<span class="remaining ${rem <= 0 ? 'over' : ''}" data-live="remaining">${remText(rem)}</span>` : `<span>${money(s.rate)}/sa</span>`}
+      <div class="room-game">
+        <div class="game-cover sm">${sessionGameImg(s) || '<div class="no-game">?</div>'}</div>
+        <div class="room-game-info">
+          <div class="room-game-name">${gName ? esc(gName) : '<span class="muted">Oyun seçilmedi</span>'}</div>
+          <div class="room-timer" data-live="timer">${fmtDur(elapsedMs(s, now))}</div>
+          ${rem !== null ? `<div class="remaining ${rem <= 0 ? 'over' : ''}" data-live="remaining">${remText(rem)}</div>` : ''}
+        </div>
       </div>
-      <div class="room-meta"><span>Süre: <b data-live="fee">${money(timeFee(s, now))}</b></span><span>Ürün: <b>${money(itemsTotal(s.items))}</b> (${s.items.reduce((a, i) => a + i.qty, 0)})</span></div>
-      ${s.note ? `<div class="muted" style="font-size:12px">📝 ${esc(s.note)}</div>` : ''}
-      <div class="room-total"><span class="muted">Toplam</span><b data-live="total">${money(sessionTotal(s, now))}</b></div>
+      <div class="room-total"><span class="muted">Tutar</span><b data-live="total">${money(sessionTotal(s, now))}</b></div>
     </div>`;
 }
 
@@ -463,16 +482,18 @@ async function deleteRoom(id) {
 }
 
 /* ---------- Oturum işlemleri ---------- */
-function startSession(id, { players = 2, limitMin = null, note = '' } = {}) {
+function startSession(id, { players = 2, limitMin = null, note = '', gameId = null } = {}) {
   const r = room(id);
   if (r.session) return;
+  const g = game(gameId);
   r.session = {
+    gameId: g ? g.id : null, gameName: g ? g.name : '', games: g ? [g.name] : [],
     start: Date.now(), players, rate: rateFor(r, players), feeBefore: 0, segStart: 0,
     pausedAt: null, pausedTotal: 0, limitMin: limitMin || null, warned: false, alarmed: false,
     items: [], note,
   };
   save(true);
-  toast(`<b>${esc(r.name)}</b> açıldı${limitMin ? ` (${limitMin} dk)` : ''}`, 'ok');
+  toast(`<b>${esc(r.name)}</b> açıldı${g ? ' · ' + esc(g.name) : ''}${limitMin ? ` (${limitMin} dk)` : ''}`, 'ok');
   render(); renderDrawer();
 }
 
@@ -561,6 +582,35 @@ async function cancelSession(id) {
   toast('Masa iptal edildi', 'warn');
 }
 
+function gamePickerHtml(selectedId) {
+  const list = db.games.filter(g => g.active);
+  return `<div class="game-grid">
+    ${list.map(g => `
+      <button class="game-tile ${g.id === selectedId ? 'on' : ''}" data-act="pick-game" data-gid="${g.id}">
+        <div class="game-cover">${gameImg(g)}</div>
+        <div class="game-tile-name">${esc(g.name)}</div>
+      </button>`).join('')}
+  </div>`;
+}
+
+function changeGame(id) {
+  const s = room(id).session;
+  openModal({
+    title: '🕹 Hangi oyunu oynuyorlar?',
+    wide: true,
+    body: gamePickerHtml(s.gameId),
+    onMount: m => $$('[data-gid]', m).forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      const g = game(b.dataset.gid);
+      s.gameId = g.id; s.gameName = g.name;
+      s.games = s.games || [];
+      if (!s.games.includes(g.name)) s.games.push(g.name);
+      save(); closeModal(); refreshCard(id); renderDrawer();
+      toast(`Oyun: <b>${esc(g.name)}</b>`, 'ok');
+    }),
+  });
+}
+
 /* ---------- Adisyon ---------- */
 function addItem(id, pid, qty = 1) {
   const r = room(id);
@@ -610,10 +660,12 @@ function refreshCard(id) {
  *  Masa detay paneli (sağ çekmece)
  * ------------------------------------------------------------------ */
 function openDrawer(id) {
-  if (ui.roomId !== id) ui.drawerCat = 'Tümü';
+  const changed = ui.roomId !== id;
+  if (changed) { ui.drawerCat = 'Tümü'; ui.openForm = { gameId: null, players: 2, limit: null }; }
   ui.roomId = id;
   $('#drawer').classList.add('open');
   renderDrawer();
+  if (changed) { const b = $('#drawer .drawer-body'); if (b) b.scrollTop = 0; }
   $$('[data-card]').forEach(c => c.classList.toggle('selected', c.dataset.card === id));
 }
 function closeDrawer() {
@@ -649,6 +701,7 @@ function renderDrawer() {
   if (!r) return closeDrawer();
   const body = d.querySelector('.drawer-body');
   const scroll = body ? body.scrollTop : 0;
+  const advOpen = !!d.querySelector('details.adv[open]');
   const s = r.session;
   const st = roomStatus(r);
   const now = Date.now();
@@ -656,92 +709,97 @@ function renderDrawer() {
 
   if (!s) {
     const f = ui.openForm;
+    const durations = [[null, 'Süresiz'], [30, '30 dk'], [60, '1 saat'], [90, '1,5 saat'], [120, '2 saat'], [180, '3 saat']];
+    const est = f.limit ? `Ödenecek yaklaşık: <b>${money(roundPrice(rateFor(r, f.players) * f.limit / 60))}</b>` : `Saatlik ücret: <b>${money(rateFor(r, f.players))}</b>`;
     html = `
-      <div class="card">
-        <div class="card-title">Masayı Aç</div>
-        <div class="form">
-          <div class="field"><label>Oyuncu (kol) sayısı</label>
-            <div class="seg">
-              <button class="${f.players === 2 ? 'on' : ''}" data-act="of-players" data-v="2">1-2 Kol · ${money(rateFor(r, 2))}/sa</button>
-              <button class="${f.players === 4 ? 'on' : ''}" data-act="of-players" data-v="4">3-4 Kol · ${money(rateFor(r, 4))}/sa</button>
-            </div></div>
-          <div class="field"><label>Süre</label>
-            <div class="seg">
-              <button class="${f.mode === 'open' ? 'on' : ''}" data-act="of-mode" data-v="open">♾ Süresiz (açık masa)</button>
-              <button class="${f.mode === 'timed' ? 'on' : ''}" data-act="of-mode" data-v="timed">⏳ Süreli</button>
-            </div></div>
-          ${f.mode === 'timed' ? `
-          <div class="field"><label>Kaç dakika? (süre dolunca alarm çalar)</label>
-            <div class="row wrap">
-              ${[30, 60, 90, 120, 180].map(m => `<button class="chip ${f.limit === m ? 'active' : ''}" data-act="of-limit" data-v="${m}">${m >= 60 ? (m / 60) + ' saat' : m + ' dk'}</button>`).join('')}
-              <input class="input" id="ofLimit" type="number" min="1" value="${f.limit}" style="width:100px"> <span class="muted">dk</span>
-            </div>
-            <div class="hint">Tahmini ücret: <b>${money(roundPrice(rateFor(r, f.players) * f.limit / 60))}</b></div>
-          </div>` : ''}
-          <div class="field"><label>Not / Müşteri (isteğe bağlı)</label><input class="input" id="ofNote" placeholder="Örn: Ahmet, FIFA turnuvası"></div>
-          <button class="btn btn-green btn-lg btn-block" data-act="of-start">▶ Masayı Aç</button>
+      <div class="step">
+        <div class="step-title"><span class="step-no">1</span> Hangi oyun?</div>
+        ${gamePickerHtml(f.gameId)}
+      </div>
+      <div class="step">
+        <div class="step-title"><span class="step-no">2</span> Kaç kişi oynayacak?</div>
+        <div class="big-choice">
+          <button class="${f.players === 2 ? 'on' : ''}" data-act="of-players" data-v="2"><span>👤👤</span>1-2 Kişi<small>${money(rateFor(r, 2))} / saat</small></button>
+          <button class="${f.players === 4 ? 'on' : ''}" data-act="of-players" data-v="4"><span>👥👥</span>3-4 Kişi<small>${money(rateFor(r, 4))} / saat</small></button>
         </div>
       </div>
-      <div class="card"><div class="card-title">Bilgi</div>
-        <div class="co-line"><span>Tür</span><b>${esc(r.type)}</b></div>
-        <div class="co-line"><span>Saatlik (1-2 kol)</span><b>${money(num(r.rate2))}</b></div>
-        <div class="co-line"><span>Saatlik (3-4 kol)</span><b>${r.rate4 ? money(num(r.rate4)) : '—'}</b></div>
-        <div class="co-line"><span>Bugünkü hesap</span><b>${db.history.filter(h => h.roomId === r.id && h.end >= dayStart()).length}</b></div>
+      <div class="step">
+        <div class="step-title"><span class="step-no">3</span> Ne kadar süre?</div>
+        <div class="big-choice three">
+          ${durations.map(([v, l]) => `<button class="${f.limit === v ? 'on' : ''}" data-act="of-limit" data-v="${v ?? ''}">${l}</button>`).join('')}
+        </div>
+        <div class="hint" style="margin-top:8px;font-size:15px">${est}${f.limit ? ' · Süre bitince alarm çalar' : ''}</div>
       </div>`;
   } else {
     const rem = remainingMs(s, now);
+    const nItems = s.items.reduce((a, i) => a + i.qty, 0);
     html = `
+      <div class="card now-playing">
+        <div class="game-cover">${sessionGameImg(s) || '<div class="no-game">?</div>'}</div>
+        <div class="grow">
+          <div class="muted">Oynanan oyun</div>
+          <div class="np-name">${s.gameName ? esc(s.gameName) : 'Seçilmedi'}</div>
+          <button class="btn" data-act="change-game">🕹 Oyunu Değiştir</button>
+        </div>
+      </div>
+
       <div class="card big-timer">
         <div class="t" data-dl="timer">${fmtDur(elapsedMs(s, now))}</div>
-        <div class="sub">Açılış ${fmtTime(s.start)} · ${s.players} kol · ${money(s.rate)}/sa ${s.pausedAt ? '· <b style="color:var(--amber)">DURAKLATILDI</b>' : ''}</div>
-        ${rem !== null ? `<div class="sub" style="margin-top:4px"><span class="remaining ${rem <= 0 ? 'over' : ''}" data-dl="remaining" style="font-weight:800;color:${rem <= 0 ? 'var(--red)' : 'var(--amber)'}">${remText(rem)}</span> · Süre: ${s.limitMin} dk</div>` : ''}
-        ${s.transferredFrom ? `<div class="sub" style="font-size:12px">↪ Taşındı: ${esc(s.transferredFrom)}</div>` : ''}
+        <div class="sub">Açılış saati ${fmtTime(s.start)} · ${s.players === 4 ? '3-4' : '1-2'} kişi · ${money(s.rate)} / saat</div>
+        ${s.pausedAt ? '<div class="paused-banner">⏸ SÜRE DURDURULDU</div>' : ''}
+        ${rem !== null ? `<div class="rem-banner ${rem <= 0 ? 'over' : ''}" data-dl="remaining">${remText(rem)}</div>` : ''}
         <div class="fee-grid">
-          <div class="fee-box"><div class="l">Süre Ücreti</div><div class="v" data-dl="fee">${money(timeFee(s, now))}</div></div>
-          <div class="fee-box"><div class="l">Ürünler</div><div class="v">${money(itemsTotal(s.items))}</div></div>
-          <div class="fee-box total"><div class="l">Toplam</div><div class="v" data-dl="total">${money(sessionTotal(s, now))}</div></div>
+          <div class="fee-box"><div class="l">Oyun</div><div class="v" data-dl="fee">${money(timeFee(s, now))}</div></div>
+          <div class="fee-box"><div class="l">Yiyecek/İçecek</div><div class="v">${money(itemsTotal(s.items))}</div></div>
+          <div class="fee-box total"><div class="l">TOPLAM</div><div class="v" data-dl="total">${money(sessionTotal(s, now))}</div></div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-title">İşlemler</div>
-        <div class="action-row">
-          <button class="btn ${s.pausedAt ? 'btn-green' : 'btn-amber'}" data-act="pause">${s.pausedAt ? '▶ Devam Et' : '⏸ Duraklat'}</button>
-          <button class="btn" data-act="add-time">⏱ Süre Ekle</button>
-          ${s.limitMin ? '<button class="btn" data-act="remove-limit">♾ Süresiz Yap</button>' : ''}
-          <button class="btn" data-act="transfer">⇄ Masa Taşı</button>
-        </div>
-        <div class="action-row mt">
-          <div class="seg" style="flex:1">
-            <button class="${s.players === 2 ? 'on' : ''}" data-act="players" data-v="2" style="flex:1">1-2 Kol</button>
-            <button class="${s.players === 4 ? 'on' : ''}" data-act="players" data-v="4" style="flex:1">3-4 Kol</button>
+      <div class="action-row">
+        <button class="btn btn-lg ${s.pausedAt ? 'btn-green' : 'btn-amber'}" data-act="pause">${s.pausedAt ? '▶ Devam Et' : '⏸ Durdur'}</button>
+        <button class="btn btn-lg" data-act="add-time">⏱ Süre Ekle</button>
+      </div>
+
+      <details class="adv" ${advOpen ? 'open' : ''}>
+        <summary>⚙ Diğer işlemler</summary>
+        <div class="adv-body">
+          <div class="field"><label>Kişi sayısı (ücret değişir)</label>
+            <div class="big-choice">
+              <button class="${s.players === 2 ? 'on' : ''}" data-act="players" data-v="2">1-2 Kişi</button>
+              <button class="${s.players === 4 ? 'on' : ''}" data-act="players" data-v="4">3-4 Kişi</button>
+            </div></div>
+          <div class="action-row">
+            <button class="btn" data-act="transfer">⇄ Başka Masaya Taşı</button>
+            ${s.limitMin ? '<button class="btn" data-act="remove-limit">♾ Süresiz Yap</button>' : ''}
           </div>
-          <button class="btn" data-act="fix-start">✎ Başlangıç</button>
-          <button class="btn" data-act="edit-note">📝 Not</button>
+          <div class="action-row">
+            <button class="btn" data-act="fix-start">✎ Açılış Saatini Düzelt</button>
+            <button class="btn" data-act="edit-note">📝 Not Yaz</button>
+          </div>
+          <button class="btn btn-red btn-block" data-act="cancel-session">✕ Ücret Almadan Masayı Kapat (İptal)</button>
         </div>
-        ${s.note ? `<div class="muted mt">📝 ${esc(s.note)}</div>` : ''}
-      </div>
+      </details>
+      ${s.note ? `<div class="muted">📝 ${esc(s.note)}</div>` : ''}
 
       <div class="card">
-        <div class="card-title"><span>Adisyon</span><span>${s.items.reduce((a, i) => a + i.qty, 0)} ürün · ${money(itemsTotal(s.items))}</span></div>
+        <div class="card-title"><span>Hesaptaki ürünler</span><span>${nItems} adet · ${money(itemsTotal(s.items))}</span></div>
         <div class="order-list">
           ${s.items.map((it, i) => `
             <div class="order-item">
               <div class="thumb">${itemImg(it)}</div>
-              <div><div class="nm">${esc(it.name)}</div><div class="pr">${money(it.price)} / adet</div></div>
+              <div><div class="nm">${esc(it.name)}</div><div class="pr">${money(it.price)}</div></div>
               <div class="qty">
-                <button class="btn btn-sm icon-btn" data-act="item-dec" data-i="${i}">−</button>
+                <button class="btn icon-btn" data-act="item-dec" data-i="${i}" title="Bir azalt">−</button>
                 <b>${it.qty}</b>
-                <button class="btn btn-sm icon-btn" data-act="item-inc" data-i="${i}">＋</button>
-                <button class="btn btn-sm icon-btn btn-ghost" data-act="item-del" data-i="${i}" title="Kaldır">🗑</button>
+                <button class="btn icon-btn" data-act="item-inc" data-i="${i}" title="Bir artır">＋</button>
               </div>
               <div class="sum">${money(it.price * it.qty)}</div>
-            </div>`).join('') || '<div class="empty-state">Henüz ürün eklenmedi. Aşağıdan ürüne tıklayarak hesaba ekleyin.</div>'}
+            </div>`).join('') || '<div class="empty-state">Henüz ürün yok. Aşağıdaki resimlere dokunarak ekleyin.</div>'}
         </div>
       </div>
 
       <div class="card">
-        <div class="card-title">Ürün Ekle</div>
+        <div class="card-title">🥤 Yiyecek / İçecek Ekle — resme dokunun</div>
         ${productPickerHtml(ui.drawerCat, s.items)}
       </div>`;
   }
@@ -754,21 +812,19 @@ function renderDrawer() {
           <div class="row" style="gap:6px;margin-top:4px"><span class="badge type">${esc(r.type)}</span><span class="badge ${st}">${STATUS_LABEL[st]}</span></div>
         </div>
         <div class="row">
-          <button class="btn btn-sm" data-act="room-edit" data-id="${r.id}">✎ Düzenle</button>
-          <button class="btn btn-ghost icon-btn" data-act="drawer-close" title="Kapat (Esc)">✕</button>
+          <button class="btn btn-sm" data-act="room-edit" data-id="${r.id}">✎ Masa Ayarı</button>
+          <button class="btn btn-lg" data-act="drawer-close" title="Kapat (Esc)">✕ Kapat</button>
         </div>
       </div>
       <div class="drawer-body">${html}</div>
-      ${s ? `
       <div class="drawer-foot">
-        <button class="btn btn-red" data-act="cancel-session">✕ İptal</button>
-        <button class="btn btn-accent btn-lg grow" data-act="checkout">💰 Hesabı Kapat · <span data-dl="total2">${money(sessionTotal(s, now))}</span></button>
-      </div>` : ''}
+        ${s
+          ? `<button class="btn btn-accent btn-xl grow" data-act="checkout">💰 HESABI KAPAT · <span data-dl="total2">${money(sessionTotal(s, now))}</span></button>`
+          : `<button class="btn btn-green btn-xl grow" data-act="of-start">▶ MASAYI AÇ</button>`}
+      </div>
     </div>`;
   const nb = d.querySelector('.drawer-body');
   if (nb) nb.scrollTop = scroll;
-  const lim = $('#ofLimit', d);
-  if (lim) lim.oninput = () => { ui.openForm.limit = Math.max(1, Math.round(num(lim.value))); const hint = lim.closest('.field').querySelector('.hint b'); if (hint) hint.textContent = money(roundPrice(rateFor(r, ui.openForm.players) * ui.openForm.limit / 60)); $$('[data-act="of-limit"]', d).forEach(c => c.classList.toggle('active', +c.dataset.v === ui.openForm.limit)); };
 }
 
 /* ------------------------------------------------------------------ *
@@ -788,6 +844,7 @@ function checkout(ctx) {
   const linesHtml = () => {
     const { discount, total } = calc();
     return `
+      ${ctx.game ? `<div class="co-line"><span>Oyun</span><b>${esc((ctx.games && ctx.games.length > 1 ? ctx.games : [ctx.game]).join(', '))}</b></div>` : ''}
       ${ctx.durationMs != null ? `<div class="co-line"><span>Oyun süresi (${fmtDurShort(ctx.durationMs)})</span><b>${money(ctx.timeFee)}</b></div>` : ''}
       ${ctx.items.map(i => `<div class="co-line"><span>${i.qty} × ${esc(i.name)}</span><b>${money(i.price * i.qty)}</b></div>`).join('')}
       <div class="co-line" style="border-top:1px solid var(--line);padding-top:6px"><span>Ara toplam</span><b>${money(sub)}</b></div>
@@ -824,18 +881,20 @@ function checkout(ctx) {
       <div class="report-cols">
         <div class="card"><div class="card-title">Hesap Özeti</div><div class="checkout-lines" id="coLines">${linesHtml()}</div></div>
         <div class="form">
+          <div class="field"><label style="font-size:15px">Nasıl ödendi?</label>
+            <div class="pay-methods" style="grid-template-columns:repeat(4,1fr)">
+              ${Object.entries(PAYMENTS).map(([k, v]) => `<button class="pay-btn ${k === state.method ? 'on' : ''}" data-pm="${k}"><span>${v.icon}</span>${v.label}</button>`).join('')}
+            </div></div>
+          <div id="coPayExtra" class="form">${payExtraHtml()}</div>
+          <details class="adv"><summary>🏷 İndirim / İkram / Not</summary><div class="adv-body">
           <div class="field"><label>İndirim</label>
             <div class="row">
               <div class="seg"><button data-dt="tl" class="on">${esc(db.settings.currency)}</button><button data-dt="%">%</button></div>
               <input class="input" id="coDisc" type="number" min="0" value="" placeholder="0">
               <button class="chip" data-ikram="1" title="Tamamı ikram">İkram</button>
             </div></div>
-          <div class="field"><label>Ödeme yöntemi</label>
-            <div class="pay-methods" style="grid-template-columns:repeat(4,1fr)">
-              ${Object.entries(PAYMENTS).map(([k, v]) => `<button class="pay-btn ${k === state.method ? 'on' : ''}" data-pm="${k}"><span>${v.icon}</span>${v.label}</button>`).join('')}
-            </div></div>
-          <div id="coPayExtra" class="form">${payExtraHtml()}</div>
           <div class="field"><label>Not (isteğe bağlı)</label><input class="input" id="coNote" value="${esc(ctx.note || '')}"></div>
+          </div></details>
           <label class="check"><input type="checkbox" id="coPrint" ${state.print ? 'checked' : ''}> Fiş yazdır</label>
         </div>
       </div>`,
@@ -885,6 +944,7 @@ function checkout(ctx) {
         const rec = {
           id: uid(), no: db.nextNo++, kind: ctx.kind || 'masa',
           roomId: ctx.roomId || null, roomName: ctx.roomName, roomType: ctx.roomType || '',
+          game: ctx.game || '', games: ctx.games || [],
           start: ctx.start || Date.now(), end: Date.now(), durationMs: ctx.durationMs || 0, players: ctx.players || null,
           timeFee: ctx.timeFee, items: ctx.items.map(i => ({ pid: i.pid, name: i.name, price: i.price, qty: i.qty, category: product(i.pid)?.category || '' })),
           productTotal: prodTotal, subtotal: sub, discount, total,
@@ -915,7 +975,7 @@ function checkoutRoom(id) {
   checkout({
     title: r.name, kind: 'masa', roomId: r.id, roomName: r.name, roomType: r.type,
     start: s.start, durationMs: elapsedMs(s, now), players: s.players,
-    timeFee: timeFee(s, now), items: s.items, note: s.note,
+    timeFee: timeFee(s, now), items: s.items, note: s.note, game: s.gameName || '', games: s.games || [],
     onDone: () => { r.session = null; },
   });
 }
@@ -1005,7 +1065,8 @@ function receiptHtml(h) {
     <div class="r"><span>Masa:</span><span>${esc(h.roomName)}${h.roomType ? ' (' + esc(h.roomType) + ')' : ''}</span></div>
     ${h.kind === 'masa' ? `
       <div class="r"><span>Giriş - Çıkış:</span><span>${fmtTime(h.start)} - ${fmtTime(h.end)}</span></div>
-      <div class="r"><span>Süre:</span><span>${fmtDurShort(h.durationMs)}${h.players ? ' / ' + h.players + ' kol' : ''}</span></div>` : ''}
+      <div class="r"><span>Süre:</span><span>${fmtDurShort(h.durationMs)}${h.players ? ' / ' + (h.players === 4 ? '3-4' : '1-2') + ' kişi' : ''}</span></div>
+      ${h.game ? `<div class="r"><span>Oyun:</span><span>${esc((h.games && h.games.length ? h.games : [h.game]).join(', '))}</span></div>` : ''}` : ''}
     <hr>
     ${h.kind === 'masa' ? `<div class="r"><span>Oyun ücreti</span><span>${m(h.timeFee)}</span></div>` : ''}
     ${h.items.map(i => `<div class="r"><span>${i.qty} x ${esc(i.name)}</span><span>${m(i.price * i.qty)}</span></div>`).join('')}
@@ -1025,6 +1086,88 @@ function receiptHtml(h) {
 async function printReceipt(h) {
   const res = await window.api.printHtml(receiptHtml(h));
   if (res && !res.ok && res.reason && res.reason !== 'cancelled') toast('Yazdırılamadı: ' + esc(res.reason), 'err');
+}
+
+/* ------------------------------------------------------------------ *
+ *  OYUNLAR
+ * ------------------------------------------------------------------ */
+function renderGames() {
+  const playing = {};
+  db.rooms.forEach(r => { if (r.session?.gameId) (playing[r.session.gameId] = playing[r.session.gameId] || []).push(r.name); });
+  return `
+    <div class="toolbar">
+      <div class="muted" style="font-size:16px">Masalarda seçilebilecek oyunlar. Kapağa tıklayarak düzenleyebilir, kendi kapak resminizi yükleyebilirsiniz.</div>
+      <div class="spacer"></div>
+      <button class="btn btn-accent btn-lg" data-act="game-add">＋ Oyun Ekle</button>
+    </div>
+    <div class="game-grid big">
+      ${db.games.map(g => `
+        <button class="game-tile ${g.active ? '' : 'inactive'}" data-act="game-edit" data-id="${g.id}">
+          <div class="game-cover">${gameImg(g)}</div>
+          <div class="game-tile-name">${esc(g.name)}</div>
+          <div class="muted" style="font-size:13px">${esc(window.GAME_GENRES[g.genre]?.name || '')}${g.active ? '' : ' · Gizli'}</div>
+          ${playing[g.id] ? `<div class="playing-pill">▶ ${playing[g.id].map(esc).join(', ')}</div>` : ''}
+        </button>`).join('')}
+    </div>`;
+}
+
+function gameForm(g) {
+  const isNew = !g;
+  const data = g ? { ...g } : { name: '', genre: 'futbol', image: null, active: true };
+  const preview = () => (data.image ? `<img src="${data.image}" alt="">` : window.gameCoverSvg(data.name || 'Yeni Oyun', data.genre));
+  openModal({
+    title: isNew ? '🕹 Yeni Oyun' : `🕹 ${esc(g.name)}`,
+    body: `
+      <div style="display:grid;grid-template-columns:150px 1fr;gap:18px">
+        <div class="form">
+          <div class="game-cover" id="gfPrev">${preview()}</div>
+          <label class="btn">📷 Kapak Resmi Yükle<input type="file" id="gfFile" accept="image/*" hidden></label>
+          <button class="btn btn-sm" id="gfClr" ${data.image ? '' : 'disabled'}>Resmi kaldır</button>
+        </div>
+        <div class="form">
+          <div class="field"><label>Oyunun adı</label><input class="input" id="gfName" value="${esc(data.name)}" placeholder="Örn: PES 2021" autofocus></div>
+          <div class="field"><label>Türü (kapak resmi buna göre çizilir)</label>
+            <select class="input" id="gfGenre">${Object.entries(window.GAME_GENRES).map(([k, v]) => `<option value="${k}" ${k === data.genre ? 'selected' : ''}>${v.name}</option>`).join('')}</select></div>
+          <label class="check"><input type="checkbox" id="gfActive" ${data.active ? 'checked' : ''}> Masa açarken listede göster</label>
+        </div>
+      </div>`,
+    foot: `
+      ${!isNew ? '<button class="btn btn-red" id="gfDel" style="margin-right:auto">🗑 Sil</button>' : ''}
+      <button class="btn" data-act="modal-close">Vazgeç</button>
+      <button class="btn btn-accent btn-lg" id="gfSave">${isNew ? 'Ekle' : 'Kaydet'}</button>`,
+    onMount: m => {
+      const upd = () => { $('#gfPrev', m).innerHTML = preview(); $('#gfClr', m).disabled = !data.image; };
+      $('#gfName', m).oninput = e => { data.name = e.target.value; if (!data.image) upd(); };
+      $('#gfGenre', m).onchange = e => { data.genre = e.target.value; upd(); };
+      $('#gfFile', m).onchange = async e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        try { data.image = await resizeImage(f, 400); upd(); } catch (_) { toast('Resim okunamadı', 'err'); }
+      };
+      $('#gfClr', m).onclick = () => { data.image = null; upd(); };
+      $('#gfSave', m).onclick = () => {
+        const name = $('#gfName', m).value.trim();
+        if (!name) return toast('Oyunun adını yazın', 'err');
+        const out = { name, genre: data.genre, image: data.image, active: $('#gfActive', m).checked };
+        if (isNew) db.games.push({ id: uid(), ...out });
+        else {
+          Object.assign(game(g.id), out);
+          db.rooms.forEach(r => { if (r.session?.gameId === g.id) r.session.gameName = name; });
+        }
+        save(); closeModal(); render();
+        toast(isNew ? `<b>${esc(name)}</b> eklendi` : 'Kaydedildi', 'ok');
+      };
+      if (!isNew) $('#gfDel', m).onclick = async () => {
+        if (!(await confirmDialog(`<b>${esc(g.name)}</b> oyun listesinden silinsin mi?`, { danger: true, okText: 'Sil' }))) return;
+        db.games = db.games.filter(x => x.id !== g.id);
+        save(); render(); toast('Oyun silindi', 'ok');
+      };
+    },
+  });
+}
+
+function applyScale() {
+  window.api.setZoom(num(db.settings.uiScale) || 1);
 }
 
 /* ------------------------------------------------------------------ *
@@ -1270,11 +1413,15 @@ function rangeToolbar(prefix, kind, from, to) {
 
 function computeStats(list) {
   const s = { total: 0, time: 0, prod: 0, disc: 0, count: list.length, play: 0, cash: 0, card: 0, transfer: 0, sessions: 0 };
-  const prods = {}, rooms = {}, hours = Array(24).fill(0), days = {}, cats = {};
+  const prods = {}, rooms = {}, hours = Array(24).fill(0), days = {}, cats = {}, games = {};
   list.forEach(h => {
     s.total += h.total; s.time += h.timeFee; s.prod += h.productTotal; s.disc += h.discount;
     s.cash += h.cash || 0; s.card += h.card || 0; s.transfer += h.transfer || 0;
-    if (h.kind === 'masa') { s.play += h.durationMs; s.sessions++; }
+    if (h.kind === 'masa') {
+      s.play += h.durationMs; s.sessions++;
+      const gl = h.games && h.games.length ? h.games : (h.game ? [h.game] : []);
+      gl.forEach(gn => { games[gn] = games[gn] || { name: gn, n: 0, play: 0 }; games[gn].n++; games[gn].play += h.durationMs / gl.length; });
+    }
     h.items.forEach(i => {
       const k = i.name;
       prods[k] = prods[k] || { name: i.name, qty: 0, sum: 0, pid: i.pid };
@@ -1289,7 +1436,7 @@ function computeStats(list) {
     days[dk] = days[dk] || { date: dayStart(new Date(h.end)), sum: 0, n: 0, time: 0, prod: 0 };
     days[dk].sum += h.total; days[dk].n++; days[dk].time += h.timeFee; days[dk].prod += h.productTotal;
   });
-  return { s, prods: Object.values(prods).sort((a, b) => b.qty - a.qty), rooms: Object.values(rooms).sort((a, b) => b.sum - a.sum), hours, days: Object.values(days).sort((a, b) => b.date - a.date), cats: Object.entries(cats).sort((a, b) => b[1] - a[1]) };
+  return { s, prods: Object.values(prods).sort((a, b) => b.qty - a.qty), rooms: Object.values(rooms).sort((a, b) => b.sum - a.sum), hours, days: Object.values(days).sort((a, b) => b.date - a.date), cats: Object.entries(cats).sort((a, b) => b[1] - a[1]), games: Object.values(games).sort((a, b) => b.n - a.n || b.play - a.play) };
 }
 
 function barsHtml(rows) {
@@ -1300,7 +1447,7 @@ function barsHtml(rows) {
 function renderReports() {
   const [a, b] = rangeBounds(ui.reportRange, ui.reportFrom, ui.reportTo);
   const list = db.history.filter(h => h.end >= a && h.end < b);
-  const { s, prods, rooms, hours, days, cats } = computeStats(list);
+  const { s, prods, rooms, hours, days, cats, games } = computeStats(list);
   const maxH = Math.max(1, ...hours);
   const open = db.rooms.filter(r => r.session);
   return `
@@ -1330,6 +1477,12 @@ function renderReports() {
         <div class="tbl-wrap"><div class="bars">${barsHtml(cats.map(([c, v]) => [c, v]))}</div></div>
       </div>
       <div>
+        <h3 class="section-title">🕹 En Çok Oynanan Oyunlar</h3>
+        <div class="tbl-wrap" style="max-height:360px;margin-bottom:12px">
+          <table class="tbl"><thead><tr><th></th><th>Oyun</th><th class="num">Masa açılışı</th><th class="num">Oynanan süre</th></tr></thead><tbody>
+          ${games.map(g => { const gg = db.games.find(x => x.name === g.name); return `<tr><td style="width:52px"><div class="game-cover xs">${gameImg(gg, g.name)}</div></td><td><b>${esc(g.name)}</b></td><td class="num">${g.n}</td><td class="num">${fmtDurShort(g.play)}</td></tr>`; }).join('') || '<tr><td colspan="4" class="empty-state">Henüz oyun kaydı yok</td></tr>'}
+          </tbody></table>
+        </div>
         <h3 class="section-title">En Çok Satan Ürünler</h3>
         <div class="tbl-wrap" style="max-height:420px">
           <table class="tbl"><thead><tr><th></th><th>Ürün</th><th class="num">Adet</th><th class="num">Tutar</th></tr></thead><tbody>
@@ -1375,12 +1528,12 @@ function reportPrintHtml() {
 }
 
 function historyCsv(list) {
-  const cols = ['Fiş No', 'Tarih', 'Masa', 'Tür', 'Başlangıç', 'Bitiş', 'Süre (dk)', 'Kol', 'Süre Ücreti', 'Ürünler', 'Ürün Toplamı', 'İndirim', 'Toplam', 'Ödeme', 'Nakit', 'Kart', 'Havale', 'Not'];
+  const cols = ['Fiş No', 'Tarih', 'Masa', 'Tür', 'Başlangıç', 'Bitiş', 'Süre (dk)', 'Kişi', 'Oyun', 'Süre Ücreti', 'Ürünler', 'Ürün Toplamı', 'İndirim', 'Toplam', 'Ödeme', 'Nakit', 'Kart', 'Havale', 'Not'];
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const n = v => (v || 0).toFixed(2).replace('.', ',');
   const rows = list.map(h => [
     h.no, fmtDate(h.end), h.roomName, h.roomType, h.kind === 'masa' ? fmtTime(h.start) : '', fmtTime(h.end),
-    h.kind === 'masa' ? Math.round(h.durationMs / 60000) : '', h.players || '', n(h.timeFee),
+    h.kind === 'masa' ? Math.round(h.durationMs / 60000) : '', h.players || '', (h.games && h.games.length ? h.games : [h.game || '']).join(', '), n(h.timeFee),
     h.items.map(i => `${i.qty}x ${i.name}`).join(', '), n(h.productTotal), n(h.discount), n(h.total),
     PAYMENTS[h.payment]?.label || h.payment, n(h.cash), n(h.card), n(h.transfer), h.note || '',
   ].map(q).join(';'));
@@ -1394,7 +1547,7 @@ function historyList() {
   const [a, b] = rangeBounds(ui.histRange, ui.histFrom, ui.histTo);
   const q = ui.histSearch.toLowerCase();
   return db.history.filter(h => h.end >= a && h.end < b && (!q ||
-    h.roomName.toLowerCase().includes(q) || String(h.no) === q || (h.note || '').toLowerCase().includes(q) ||
+    h.roomName.toLowerCase().includes(q) || (h.game || '').toLowerCase().includes(q) || String(h.no) === q || (h.note || '').toLowerCase().includes(q) ||
     h.items.some(i => i.name.toLowerCase().includes(q)))).sort((x, y) => y.end - x.end);
 }
 
@@ -1415,7 +1568,7 @@ function renderHistory() {
         ${list.map(h => `<tr>
           <td>#${h.no}</td>
           <td>${fmtDate(h.end)} <span class="muted">${h.kind === 'masa' ? fmtTime(h.start) + '–' : ''}${fmtTime(h.end)}</span></td>
-          <td><b>${esc(h.roomName)}</b> <span class="muted">${esc(h.roomType)}</span></td>
+          <td><b>${esc(h.roomName)}</b> <span class="muted">${esc(h.roomType)}</span>${h.game ? `<div class="muted" style="font-size:13px">🕹 ${esc((h.games && h.games.length ? h.games : [h.game]).join(', '))}</div>` : ''}</td>
           <td>${h.kind === 'masa' ? fmtDurShort(h.durationMs) : '—'}</td>
           <td class="num">${money(h.timeFee)}</td>
           <td class="num">${money(h.productTotal)}</td>
@@ -1439,7 +1592,8 @@ function historyDetail(id) {
     body: `<div class="checkout-lines">
       <div class="co-line"><span>Tarih</span><b>${fmtDateTime(h.end)}</b></div>
       ${h.kind === 'masa' ? `<div class="co-line"><span>Giriş – Çıkış</span><b>${fmtTime(h.start)} – ${fmtTime(h.end)}</b></div>
-      <div class="co-line"><span>Süre / Kol</span><b>${fmtDurShort(h.durationMs)} / ${h.players || '-'} kol</b></div>
+      <div class="co-line"><span>Süre / Kişi</span><b>${fmtDurShort(h.durationMs)} / ${h.players === 4 ? '3-4' : '1-2'} kişi</b></div>
+      ${h.game ? `<div class="co-line"><span>Oyun</span><b>${esc((h.games && h.games.length ? h.games : [h.game]).join(', '))}</b></div>` : ''}
       <div class="co-line"><span>Oyun ücreti</span><b>${money(h.timeFee)}</b></div>` : ''}
       ${h.items.map(i => `<div class="co-line"><span>${i.qty} × ${esc(i.name)}</span><b>${money(i.price * i.qty)}</b></div>`).join('')}
       <div class="co-line" style="border-top:1px solid var(--line);padding-top:6px"><span>Ara toplam</span><b>${money(h.subtotal)}</b></div>
@@ -1462,6 +1616,13 @@ function renderSettings() {
   const opt = (vals, cur, fmt) => vals.map(v => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${fmt(v)}</option>`).join('');
   return `
     <div class="settings-grid">
+      <div class="card">
+        <div class="card-title">Yazı ve Düğme Boyutu</div>
+        <div class="big-choice three">
+          ${[[1, 'Normal'], [1.1, 'Büyük'], [1.25, 'Çok Büyük']].map(([v, l]) => `<button class="${num(st.uiScale) === v ? 'on' : ''}" data-act="ui-scale" data-v="${v}" style="font-size:${14 * v}px">${l}</button>`).join('')}
+        </div>
+        <div class="hint" style="margin-top:8px">Ekranda yazılar küçük geliyorsa "Büyük" veya "Çok Büyük" seçin. Klavyeden Ctrl + / Ctrl − de kullanılabilir.</div>
+      </div>
       <div class="card">
         <div class="card-title">İşletme Bilgileri</div>
         <div class="form">
@@ -1521,14 +1682,17 @@ const ACT = {
   'room-add': () => roomForm(null),
   'room-edit': (el, e) => { e.stopPropagation(); roomForm(room(el.dataset.id)); },
   'room-open': el => openDrawer(el.dataset.id),
-  'quick-start': (el, e) => { e.stopPropagation(); startSession(el.dataset.id, { players: 2 }); openDrawer(el.dataset.id); },
   'of-players': el => { ui.openForm.players = +el.dataset.v; renderDrawer(); },
-  'of-mode': el => { ui.openForm.mode = el.dataset.v; renderDrawer(); },
-  'of-limit': el => { ui.openForm.limit = +el.dataset.v; renderDrawer(); },
+  'of-limit': el => { ui.openForm.limit = el.dataset.v ? +el.dataset.v : null; renderDrawer(); },
+  'pick-game': el => { ui.openForm.gameId = ui.openForm.gameId === el.dataset.gid ? null : el.dataset.gid; renderDrawer(); },
+  'change-game': () => changeGame(ui.roomId),
   'of-start': () => {
     const f = ui.openForm;
-    startSession(ui.roomId, { players: f.players, limitMin: f.mode === 'timed' ? f.limit : null, note: ($('#ofNote')?.value || '').trim() });
+    startSession(ui.roomId, { players: f.players, limitMin: f.limit, gameId: f.gameId });
   },
+  'game-add': () => gameForm(null),
+  'game-edit': el => gameForm(game(el.dataset.id)),
+  'ui-scale': el => { db.settings.uiScale = +el.dataset.v; applyScale(); save(); render(); },
   pause: () => togglePause(ui.roomId),
   players: el => setPlayers(ui.roomId, +el.dataset.v),
   'add-time': () => addTime(ui.roomId),
@@ -1581,7 +1745,7 @@ const ACT = {
     if (!data) return;
     if (!data.rooms || !data.products) return toast('Geçersiz yedek dosyası', 'err');
     if (!(await confirmDialog('Mevcut tüm veriler bu yedekle <b>değiştirilecek</b>. Devam edilsin mi?', { danger: true, okText: 'Geri Yükle' }))) return;
-    db = migrate(data); save(true); closeDrawer(); render(); toast('Yedek geri yüklendi', 'ok');
+    db = migrate(data); save(true); closeDrawer(); applyScale(); render(); toast('Yedek geri yüklendi', 'ok');
   },
   'clear-history': async () => {
     if (!(await confirmDialog(`Tüm hesap geçmişi (<b>${db.history.length}</b> kayıt) silinsin mi? Raporlar sıfırlanır. Masalar ve ürünler korunur.`, { danger: true, okText: 'Temizle' }))) return;
@@ -1589,7 +1753,7 @@ const ACT = {
   },
   'reset-all': async () => {
     if (!(await confirmDialog('<b>TÜM VERİLER</b> (masalar, ürünler, geçmiş, ayarlar) silinip fabrika ayarlarına dönülecek. Emin misiniz?', { danger: true, okText: 'Her Şeyi Sıfırla' }))) return;
-    db = defaultData(); save(true); closeDrawer(); render(); toast('Veriler sıfırlandı', 'ok');
+    db = defaultData(); save(true); closeDrawer(); applyScale(); render(); toast('Veriler sıfırlandı', 'ok');
   },
 };
 
@@ -1639,6 +1803,12 @@ document.addEventListener('keydown', e => {
     else if (ui.roomId) closeDrawer();
   }
   if (e.key === 'F2' && !modalOpen()) counterSale();
+  if (e.ctrlKey && (e.key === '+' || e.key === '=' || e.key === '-')) {
+    e.preventDefault();
+    const v = Math.min(1.6, Math.max(0.8, Math.round(((num(db.settings.uiScale) || 1) + (e.key === '-' ? -0.05 : 0.05)) * 100) / 100));
+    db.settings.uiScale = v; applyScale(); save();
+    if (ui.view === 'settings') render();
+  }
 });
 
 /* ------------------------------------------------------------------ *
@@ -1705,6 +1875,7 @@ function tick() {
   try { data = await window.api.load(); } catch (e) { console.error(e); }
   db = data ? migrate(data) : defaultData();
   if (!data) save(true);
+  applyScale();
   render();
   tick();
   setInterval(tick, 1000);
