@@ -38,6 +38,13 @@ npm run dist:setup    # kurulum sihirbazlı .exe (masaüstü kısayolu oluşturu
 - Steam'de olmayan oyunlar (Fortnite, Gran Turismo 7, UFC 5, Minecraft) için **📷 Kapak Resmi Yükle** ile kendi resminizi seçin. Kapak bulunamazsa oyunun türüne göre çizilmiş hazır kapak gösterilir
 - Raporlarda **en çok oynanan oyunlar**
 
+### Sıra (bekleyen müşteriler)
+- **Masaya sıra:** dolu bir masayı bekleyen müşteriyi o masanın sırasına ekleyin (ad, telefon, kişi sayısı, istediği oyun, not)
+- **Genel sıra:** "Farketmez" diyen müşteri ilk boşalan masaya alınır
+- Masalar ekranının üstünde sırada bekleyenler ve ne kadar süredir beklediği görünür; masa kartında "Sırada: Ahmet" yazar
+- Masa boşalınca (hesap kapatma, iptal, taşıma) **sesli uyarı**: "Masa 1 boşaldı — sırada Ahmet" → tek tıkla masa onun kişi sayısı ve oyunuyla açılır, kişi sıradan düşer
+- Sıra sayfasında öne alma, düzenleme, sıradan çıkarma, başka boş masaya oturtma
+
 ### Masalar / Odalar
 - Masa/oda **ekleme, düzenleme, silme** (PS5, PS4, VIP Oda, Xbox, Simülatör…)
 - Her masa için **saatlik ücret**: 1-2 kol ve 3-4 kol ayrı fiyat

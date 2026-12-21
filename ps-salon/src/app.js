@@ -101,6 +101,7 @@ function defaultData() {
       P('Pizza Dilimi', 'Yiyecek', 120, 'pizza', null),
     ],
     games: defaultGames(),
+    queue: [],
     history: [],
     nextNo: 1,
   };
@@ -127,6 +128,7 @@ function migrate(d) {
   d.rooms = d.rooms || [];
   d.products = d.products || [];
   d.games = d.games || defaultGames();
+  d.queue = d.queue || [];
   d.history = d.history || [];
   d.nextNo = d.nextNo || (d.history.length + 1);
   return d;
@@ -327,7 +329,7 @@ function itemImg(it) {
 /* ------------------------------------------------------------------ *
  *  Navigasyon
  * ------------------------------------------------------------------ */
-const VIEW_TITLES = { rooms: 'Masalar / Odalar', games: 'Oyunlar', products: 'Ürünler & Stok', reports: 'Raporlar', history: 'Hesap Geçmişi', settings: 'Ayarlar' };
+const VIEW_TITLES = { rooms: 'Masalar / Odalar', queue: 'Sıra — Bekleyen Müşteriler', games: 'Oyunlar', products: 'Ürünler & Stok', reports: 'Raporlar', history: 'Hesap Geçmişi', settings: 'Ayarlar' };
 
 function setView(v) {
   ui.view = v;
@@ -338,7 +340,7 @@ function setView(v) {
 }
 
 function render() {
-  const fn = { rooms: renderRooms, games: renderGames, products: renderProducts, reports: renderReports, history: renderHistory, settings: renderSettings }[ui.view];
+  const fn = { rooms: renderRooms, queue: renderQueue, games: renderGames, products: renderProducts, reports: renderReports, history: renderHistory, settings: renderSettings }[ui.view];
   const view = $('#view');
   const st = view.scrollTop;
   view.innerHTML = fn();
@@ -356,6 +358,7 @@ function updateSidebar() {
   const open = db.rooms.filter(r => r.session);
   $('#openCount').textContent = `${open.length} / ${db.rooms.length}`;
   $('#openAmount').textContent = money(open.reduce((a, r) => a + sessionTotal(r.session), 0));
+  const qc = $('#queueCount'); if (qc) { qc.textContent = db.queue.length; qc.hidden = !db.queue.length; }
 }
 
 /* ------------------------------------------------------------------ *
@@ -370,6 +373,7 @@ function renderRooms() {
   if (ui.roomFilter === 'free') rooms = rooms.filter(r => !r.session);
 
   return `
+    ${queueStripHtml()}
     <div class="toolbar">
       <div class="chips">
         <button class="chip ${ui.roomFilter === 'all' ? 'active' : ''}" data-act="room-filter" data-f="all">Tümü<span class="count">${counts.all}</span></button>
@@ -397,7 +401,7 @@ function roomCard(r, now) {
           <div><div class="room-name">${esc(r.name)}</div><div class="room-type">${esc(r.type)} · ${money(num(r.rate2))} / saat</div></div>
           <span class="badge empty">BOŞ</span>
         </div>
-        <div class="room-empty-big">🎮</div>
+        ${queueForRoom(r.id).length ? `<div class="q-badge">👥 Sırada: <b>${esc(queueForRoom(r.id)[0].name)}</b>${queueForRoom(r.id).length > 1 ? ` +${queueForRoom(r.id).length - 1}` : ''}</div>` : '<div class="room-empty-big">🎮</div>'}
         <button class="btn btn-green btn-lg btn-block" data-act="room-open" data-id="${r.id}">▶ MASAYI AÇ</button>
       </div>`;
   }
@@ -417,6 +421,7 @@ function roomCard(r, now) {
           ${rem !== null ? `<div class="remaining ${rem <= 0 ? 'over' : ''}" data-live="remaining">${remText(rem)}</div>` : ''}
         </div>
       </div>
+      ${queueForRoom(r.id).length ? `<div class="q-badge">👥 Sırada ${queueForRoom(r.id).length} kişi: <b>${esc(queueForRoom(r.id)[0].name)}</b></div>` : ''}
       <div class="room-total"><span class="muted">Tutar</span><b data-live="total">${money(sessionTotal(s, now))}</b></div>
     </div>`;
 }
@@ -476,13 +481,14 @@ async function deleteRoom(id) {
   if (r.session) { closeModal(); return toast('Açık masa silinemez. Önce hesabı kapatın.', 'err'); }
   if (!(await confirmDialog(`<b>${esc(r.name)}</b> silinsin mi? Geçmiş kayıtlar korunur.`, { danger: true, okText: 'Sil' }))) return;
   db.rooms = db.rooms.filter(x => x.id !== id);
+  db.queue.forEach(q => { if (q.roomId === id) q.roomId = null; });
   if (ui.roomId === id) closeDrawer();
   save(); render();
   toast('Masa silindi', 'ok');
 }
 
 /* ---------- Oturum işlemleri ---------- */
-function startSession(id, { players = 2, limitMin = null, note = '', gameId = null } = {}) {
+function startSession(id, { players = 2, limitMin = null, note = '', gameId = null, queueId = null } = {}) {
   const r = room(id);
   if (r.session) return;
   const g = game(gameId);
@@ -492,6 +498,10 @@ function startSession(id, { players = 2, limitMin = null, note = '', gameId = nu
     pausedAt: null, pausedTotal: 0, limitMin: limitMin || null, warned: false, alarmed: false,
     items: [], note,
   };
+  if (queueId) {
+    const q = db.queue.find(x => x.id === queueId);
+    if (q) { r.session.note = r.session.note || q.name; db.queue = db.queue.filter(x => x.id !== queueId); }
+  }
   save(true);
   toast(`<b>${esc(r.name)}</b> açıldı${g ? ' · ' + esc(g.name) : ''}${limitMin ? ` (${limitMin} dk)` : ''}`, 'ok');
   render(); renderDrawer();
@@ -568,6 +578,7 @@ function transferRoom(id) {
       to.session = s; from.session = null;
       ui.roomId = to.id;
       save(true); closeModal(); render(); renderDrawer();
+      offerSeat(from.id);
       toast(`<b>${esc(from.name)}</b> → <b>${esc(to.name)}</b> taşındı`, 'ok');
     }),
   });
@@ -580,6 +591,7 @@ async function cancelSession(id) {
   r.session = null;
   save(true); render(); renderDrawer();
   toast('Masa iptal edildi', 'warn');
+  offerSeat(r.id);
 }
 
 function gamePickerHtml(selectedId) {
@@ -661,7 +673,7 @@ function refreshCard(id) {
  * ------------------------------------------------------------------ */
 function openDrawer(id) {
   const changed = ui.roomId !== id;
-  if (changed) { ui.drawerCat = 'Tümü'; ui.openForm = { gameId: null, players: 2, limit: null }; }
+  if (changed) { ui.drawerCat = 'Tümü'; ui.openForm = { gameId: null, players: 2, limit: null, queueId: null }; }
   ui.roomId = id;
   $('#drawer').classList.add('open');
   renderDrawer();
@@ -711,7 +723,9 @@ function renderDrawer() {
     const f = ui.openForm;
     const durations = [[null, 'Süresiz'], [30, '30 dk'], [60, '1 saat'], [90, '1,5 saat'], [120, '2 saat'], [180, '3 saat']];
     const est = f.limit ? `Ödenecek yaklaşık: <b>${money(roundPrice(rateFor(r, f.players) * f.limit / 60))}</b>` : `Saatlik ücret: <b>${money(rateFor(r, f.players))}</b>`;
+    const fq = f.queueId ? db.queue.find(x => x.id === f.queueId) : null;
     html = `
+      ${fq ? `<div class="seat-banner"><span>👥 Masayı sıradaki <b>${esc(fq.name)}</b> için açıyorsunuz</span><button class="btn btn-sm" data-act="of-unqueue">Vazgeç</button></div>` : ''}
       <div class="step">
         <div class="step-title"><span class="step-no">1</span> Hangi oyun?</div>
         ${gamePickerHtml(f.gameId)}
@@ -729,7 +743,8 @@ function renderDrawer() {
           ${durations.map(([v, l]) => `<button class="${f.limit === v ? 'on' : ''}" data-act="of-limit" data-v="${v ?? ''}">${l}</button>`).join('')}
         </div>
         <div class="hint" style="margin-top:8px;font-size:15px">${est}${f.limit ? ' · Süre bitince alarm çalar' : ''}</div>
-      </div>`;
+      </div>
+      ${roomQueueHtml(r)}`;
   } else {
     const rem = remainingMs(s, now);
     const nItems = s.items.reduce((a, i) => a + i.qty, 0);
@@ -780,6 +795,8 @@ function renderDrawer() {
         </div>
       </details>
       ${s.note ? `<div class="muted">📝 ${esc(s.note)}</div>` : ''}
+
+      ${roomQueueHtml(r)}
 
       <div class="card">
         <div class="card-title"><span>Hesaptaki ürünler</span><span>${nItems} adet · ${money(itemsTotal(s.items))}</span></div>
@@ -976,7 +993,7 @@ function checkoutRoom(id) {
     title: r.name, kind: 'masa', roomId: r.id, roomName: r.name, roomType: r.type,
     start: s.start, durationMs: elapsedMs(s, now), players: s.players,
     timeFee: timeFee(s, now), items: s.items, note: s.note, game: s.gameName || '', games: s.games || [],
-    onDone: () => { r.session = null; },
+    onDone: () => { r.session = null; setTimeout(() => offerSeat(r.id), 200); },
   });
 }
 
@@ -1086,6 +1103,219 @@ function receiptHtml(h) {
 async function printReceipt(h) {
   const res = await window.api.printHtml(receiptHtml(h));
   if (res && !res.ok && res.reason && res.reason !== 'cancelled') toast('Yazdırılamadı: ' + esc(res.reason), 'err');
+}
+
+/* ------------------------------------------------------------------ *
+ *  SIRA (bekleyen müşteriler)
+ * ------------------------------------------------------------------ */
+const queueForRoom = id => db.queue.filter(q => q.roomId === id);
+const generalQueue = () => db.queue.filter(q => !q.roomId);
+function waitText(ts) {
+  const m = Math.floor((Date.now() - ts) / 60000);
+  return m < 1 ? 'az önce' : m < 60 ? `${m} dk` : `${Math.floor(m / 60)} sa ${m % 60} dk`;
+}
+// Bu masanın ne zaman boşalacağı (süreli masalarda)
+function freeInText(r) {
+  const s = r?.session;
+  if (!s) return 'Masa boş';
+  const rem = remainingMs(s);
+  if (rem === null) return 'Süresiz oynuyorlar';
+  return rem > 0 ? `~${Math.ceil(rem / 60000)} dk sonra boşalır` : 'Süresi doldu';
+}
+function queueTargetText(q) {
+  const r = room(q.roomId);
+  return r ? r.name : 'Farketmez (ilk boşalan)';
+}
+
+function queueRowHtml(q, i, { showRoom = true } = {}) {
+  const g = game(q.gameId);
+  const r = room(q.roomId);
+  return `
+    <div class="q-row">
+      <div class="q-no">${i + 1}</div>
+      ${g ? `<div class="game-cover xs">${gameImg(g)}</div>` : ''}
+      <div class="grow" style="min-width:0">
+        <div class="q-name">${esc(q.name)} <span class="muted" style="font-weight:600">· ${q.players === 4 ? '3-4' : '1-2'} kişi</span></div>
+        <div class="muted q-sub">
+          ${showRoom ? `🎯 ${esc(queueTargetText(q))} · ` : ''}⏱ <span data-wait="${q.createdAt}">${waitText(q.createdAt)}</span> bekliyor
+          ${g ? ` · 🕹 ${esc(g.name)}` : ''}${q.phone ? ` · 📞 ${esc(q.phone)}` : ''}${q.note ? ` · 📝 ${esc(q.note)}` : ''}
+          ${r && r.session && i === 0 ? ` · <b>${freeInText(r)}</b>` : ''}
+        </div>
+      </div>
+      <div class="row" style="gap:6px;flex-shrink:0">
+        <button class="btn icon-btn" data-act="q-up" data-id="${q.id}" title="Öne al">↑</button>
+        <button class="btn" data-act="q-seat" data-id="${q.id}" title="Masaya oturt">▶ Masaya Al</button>
+        <button class="btn icon-btn" data-act="q-edit" data-id="${q.id}" title="Düzenle">✎</button>
+        <button class="btn icon-btn btn-ghost" data-act="q-del" data-id="${q.id}" title="Sıradan çıkar">✕</button>
+      </div>
+    </div>`;
+}
+
+// Masalar ekranının üstündeki sıra şeridi
+function queueStripHtml() {
+  const n = db.queue.length;
+  return `
+    <div class="q-strip">
+      <div class="q-strip-title">👥 Sırada bekleyen: <b>${n}</b></div>
+      <div class="q-chips">
+        ${db.queue.slice(0, 8).map((q, i) => `
+          <button class="q-chip" data-act="goto-queue" title="${esc(queueTargetText(q))}">
+            <b>${i + 1}. ${esc(q.name)}</b> <span>${q.players === 4 ? '3-4' : '1-2'} kişi · ${esc(room(q.roomId)?.name || 'Genel')} · <span data-wait="${q.createdAt}">${waitText(q.createdAt)}</span></span>
+          </button>`).join('') || '<span class="muted">Şu an bekleyen yok</span>'}
+        ${n > 8 ? `<button class="q-chip" data-act="goto-queue">+${n - 8} kişi daha</button>` : ''}
+      </div>
+      <button class="btn btn-amber btn-lg" data-act="q-add">＋ Sıraya Ekle</button>
+    </div>`;
+}
+
+function renderQueue() {
+  const gen = generalQueue();
+  return `
+    <div class="toolbar">
+      <div class="muted" style="font-size:16px">Masa bekleyen müşteriler. Belirli bir masayı bekleyenler masanın altında, "farketmez" diyenler genel sırada.</div>
+      <div class="spacer"></div>
+      <button class="btn btn-amber btn-lg" data-act="q-add">＋ Sıraya Ekle</button>
+    </div>
+    <div class="q-section">
+      <h3 class="section-title">🌐 Genel Sıra — ilk boşalan masaya <span class="muted">(${gen.length})</span></h3>
+      <div class="q-list">${gen.map((q, i) => queueRowHtml(q, i, { showRoom: false })).join('') || '<div class="empty-state">Genel sırada kimse yok</div>'}</div>
+    </div>
+    ${db.rooms.map(r => {
+      const list = queueForRoom(r.id);
+      if (!list.length) return '';
+      return `<div class="q-section">
+        <h3 class="section-title">🎮 ${esc(r.name)} sırası <span class="muted">(${list.length}) · ${r.session ? freeInText(r) : '<span class="green">Masa şu an BOŞ</span>'}</span></h3>
+        <div class="q-list">${list.map((q, i) => queueRowHtml(q, i, { showRoom: false })).join('')}</div>
+      </div>`;
+    }).join('')}
+    ${!db.queue.length ? '<div class="empty-state" style="font-size:18px;padding:40px">Şu an sırada bekleyen müşteri yok 👍</div>' : ''}`;
+}
+
+function queueForm(q, { roomId = null } = {}) {
+  const isNew = !q;
+  const data = q ? { ...q } : { name: '', phone: '', players: 2, roomId, gameId: null, note: '' };
+  const draw = m => {
+    $$('[data-qp]', m).forEach(b => b.classList.toggle('on', +b.dataset.qp === data.players));
+    $$('[data-qr]', m).forEach(b => b.classList.toggle('on', (b.dataset.qr || null) === (data.roomId || null)));
+    $$('[data-qg]', m).forEach(b => b.classList.toggle('on', b.dataset.qg === data.gameId));
+  };
+  openModal({
+    title: isNew ? '👥 Sıraya Ekle' : '👥 Sıradaki Müşteriyi Düzenle',
+    wide: true,
+    body: `
+      <div class="form">
+        <div class="form-row">
+          <div class="field"><label>Müşterinin adı</label><input class="input" id="qfName" value="${esc(data.name)}" placeholder="Örn: Ahmet" autofocus></div>
+          <div class="field"><label>Telefon (isteğe bağlı)</label><input class="input" id="qfPhone" value="${esc(data.phone)}" placeholder="05xx..."></div>
+        </div>
+        <div class="field"><label>Kaç kişi?</label>
+          <div class="big-choice"><button data-qp="2">👤👤 1-2 Kişi</button><button data-qp="4">👥👥 3-4 Kişi</button></div></div>
+        <div class="field"><label>Hangi masayı bekliyor?</label>
+          <div class="big-choice three">
+            <button data-qr="">🌐 Farketmez<small>ilk boşalan</small></button>
+            ${db.rooms.map(r => `<button data-qr="${r.id}">${esc(r.name)}<small>${r.session ? freeInText(r) : 'Şu an boş'}${queueForRoom(r.id).filter(x => x.id !== data.id).length ? ` · sırada ${queueForRoom(r.id).filter(x => x.id !== data.id).length}` : ''}</small></button>`).join('')}
+          </div></div>
+        <details class="adv"><summary>🕹 Oyun ve not (isteğe bağlı)</summary><div class="adv-body">
+          <div class="game-grid">${db.games.filter(g => g.active).map(g => `<button class="game-tile" data-qg="${g.id}"><div class="game-cover">${gameImg(g)}</div><div class="game-tile-name">${esc(g.name)}</div></button>`).join('')}</div>
+          <div class="field"><label>Not</label><input class="input" id="qfNote" value="${esc(data.note)}"></div>
+        </div></details>
+      </div>`,
+    foot: `<button class="btn" data-act="modal-close">Vazgeç</button><button class="btn btn-amber btn-lg" id="qfSave">${isNew ? '＋ Sıraya Ekle' : 'Kaydet'}</button>`,
+    onMount: m => {
+      draw(m);
+      m.addEventListener('click', e => {
+        const p = e.target.closest('[data-qp]'); if (p) { data.players = +p.dataset.qp; draw(m); }
+        const r = e.target.closest('[data-qr]'); if (r) { data.roomId = r.dataset.qr || null; draw(m); }
+        const g = e.target.closest('[data-qg]'); if (g) { data.gameId = data.gameId === g.dataset.qg ? null : g.dataset.qg; draw(m); }
+      });
+      $('#qfSave', m).onclick = () => {
+        const name = $('#qfName', m).value.trim() || `Müşteri ${db.queue.length + 1}`;
+        const out = { name, phone: $('#qfPhone', m).value.trim(), players: data.players, roomId: data.roomId, gameId: data.gameId, note: $('#qfNote', m).value.trim() };
+        if (isNew) {
+          db.queue.push({ id: uid(), createdAt: Date.now(), ...out });
+          const pos = data.roomId ? queueForRoom(data.roomId).length : generalQueue().length;
+          toast(`<b>${esc(name)}</b> sıraya eklendi · ${esc(room(data.roomId)?.name || 'Genel sıra')} · ${pos}. sırada`, 'ok');
+        } else Object.assign(db.queue.find(x => x.id === q.id), out);
+        save(); closeModal(); render(); renderDrawer();
+        // Beklediği masa şu an boşsa hemen sor
+        const target = room(data.roomId);
+        if (isNew && target && !target.session) offerSeat(target.id);
+      };
+    },
+  });
+}
+
+async function removeQueue(id, ask = true) {
+  const q = db.queue.find(x => x.id === id);
+  if (!q) return;
+  if (ask && !(await confirmDialog(`<b>${esc(q.name)}</b> sıradan çıkarılsın mı?`, { okText: 'Sıradan Çıkar', danger: true }))) return;
+  db.queue = db.queue.filter(x => x.id !== id);
+  save(); render(); renderDrawer();
+}
+
+function moveQueueUp(id) {
+  const q = db.queue.find(x => x.id === id);
+  // Aynı sıradaki (aynı masa / genel) bir önceki kişiyle yer değiştir
+  const same = db.queue.filter(x => (x.roomId || null) === (q.roomId || null));
+  const i = same.indexOf(q);
+  if (i <= 0) return;
+  const a = db.queue.indexOf(same[i - 1]), b = db.queue.indexOf(q);
+  [db.queue[a], db.queue[b]] = [db.queue[b], db.queue[a]];
+  save(); render(); renderDrawer();
+}
+
+// Sıradaki kişiyi bir masaya oturt: masa açma formu onun bilgileriyle dolu açılır
+function seatQueue(qid, roomId) {
+  const q = db.queue.find(x => x.id === qid);
+  if (!q) return;
+  const target = roomId ? room(roomId) : room(q.roomId);
+  if (target && !target.session) {
+    if (ui.view !== 'rooms') setView('rooms');
+    openDrawer(target.id);
+    ui.openForm = { gameId: q.gameId, players: q.players, limit: null, queueId: q.id };
+    renderDrawer();
+    return;
+  }
+  // Uygun boş masa seç
+  const empties = db.rooms.filter(r => !r.session);
+  if (!empties.length) return toast('Şu an boş masa yok. Masa boşalınca uyarı verilecek.', 'warn', 5000);
+  openModal({
+    title: `▶ ${esc(q.name)} hangi masaya otursun?`,
+    body: `${target ? `<div class="muted" style="margin-bottom:10px">${esc(target.name)} dolu (${freeInText(target)}). Başka bir boş masa seçebilirsiniz:</div>` : ''}
+      <div class="big-choice three">${empties.map(r => `<button data-to="${r.id}">${esc(r.name)}<small>${esc(r.type)} · ${money(rateFor(r, q.players))}/sa</small></button>`).join('')}</div>`,
+    onMount: m => $$('[data-to]', m).forEach(b => b.onclick = () => { closeModal(); seatQueue(qid, b.dataset.to); }),
+  });
+}
+
+// Masa boşalınca sırada bekleyen varsa haber ver
+function offerSeat(roomId) {
+  const r = room(roomId);
+  if (!r || r.session) return;
+  const q = queueForRoom(roomId)[0] || generalQueue()[0];
+  if (!q) return;
+  beep(2);
+  setTimeout(() => {
+    if (modalOpen()) return toast(`🔔 <b>${esc(r.name)}</b> boşaldı · Sırada: <b>${esc(q.name)}</b>`, 'warn', 10000);
+    openModal({
+      title: `🔔 ${esc(r.name)} boşaldı`,
+      body: `<div style="font-size:18px;line-height:1.6">Sırada bekleyen: <b>${esc(q.name)}</b> (${q.players === 4 ? '3-4' : '1-2'} kişi${game(q.gameId) ? ' · ' + esc(game(q.gameId).name) : ''})<br>
+        <span class="muted">${q.roomId ? 'Bu masayı bekliyordu' : 'Genel sırada'} · ${waitText(q.createdAt)} bekliyor${q.phone ? ' · 📞 ' + esc(q.phone) : ''}</span></div>`,
+      foot: `<button class="btn btn-lg" data-act="modal-close">Sonra</button><button class="btn btn-green btn-lg" id="osGo">▶ Masayı ${esc(q.name)} için aç</button>`,
+      onMount: m => { $('#osGo', m).onclick = () => { closeModal(); seatQueue(q.id, r.id); }; },
+    });
+  }, 350);
+}
+
+// Drawer içinde masanın sırası
+function roomQueueHtml(r) {
+  const list = queueForRoom(r.id);
+  const gen = generalQueue();
+  return `
+    <div class="card">
+      <div class="card-title"><span>👥 Bu masanın sırası (${list.length})</span><button class="btn btn-amber btn-sm" data-act="q-add-room" data-id="${r.id}">＋ Sıraya Ekle</button></div>
+      <div class="q-list">${list.map((q, i) => queueRowHtml(q, i, { showRoom: false })).join('') || '<div class="empty-state">Bu masayı bekleyen yok</div>'}</div>
+      ${!r.session && gen.length ? `<div class="hint mt" style="font-size:14px">Genel sırada ${gen.length} kişi var: ${gen.slice(0, 3).map(q => `<button class="chip" data-act="q-seat-here" data-id="${q.id}">▶ ${esc(q.name)}</button>`).join(' ')}</div>` : ''}
+    </div>`;
 }
 
 /* ------------------------------------------------------------------ *
@@ -1849,9 +2079,18 @@ const ACT = {
   'change-game': () => changeGame(ui.roomId),
   'of-start': () => {
     const f = ui.openForm;
-    startSession(ui.roomId, { players: f.players, limitMin: f.limit, gameId: f.gameId });
+    startSession(ui.roomId, { players: f.players, limitMin: f.limit, gameId: f.gameId, queueId: f.queueId || null });
   },
   'game-add': () => gameForm(null),
+  'q-add': () => queueForm(null),
+  'q-add-room': el => queueForm(null, { roomId: el.dataset.id }),
+  'q-edit': el => queueForm(db.queue.find(q => q.id === el.dataset.id)),
+  'q-del': el => removeQueue(el.dataset.id),
+  'q-up': el => moveQueueUp(el.dataset.id),
+  'q-seat': el => seatQueue(el.dataset.id),
+  'q-seat-here': el => seatQueue(el.dataset.id, ui.roomId),
+  'goto-queue': () => setView('queue'),
+  'of-unqueue': () => { ui.openForm.queueId = null; renderDrawer(); },
   'covers-all': () => downloadAllCovers(),
   'game-edit': el => gameForm(game(el.dataset.id)),
   'ui-scale': el => { db.settings.uiScale = +el.dataset.v; applyScale(); save(); render(); },
@@ -2027,6 +2266,7 @@ function tick() {
   });
   if (changed) save();
   if (now % 5000 < 1000) updateSidebar();
+  if (now % 20000 < 1000) $$('[data-wait]').forEach(el => { el.textContent = waitText(+el.dataset.wait); });
 }
 
 /* ------------------------------------------------------------------ *

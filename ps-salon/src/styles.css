@@ -321,3 +321,23 @@ details.adv[open] > summary { border-bottom: 1px solid var(--line); }
 .adv-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 
 .game-grid > .empty-state { grid-column: 1 / -1; }
+
+/* ---------- Sıra ---------- */
+.nav-count { margin-left: auto; background: var(--amber); color: #2b1a00; font-weight: 900; border-radius: 999px; padding: 1px 9px; font-size: 14px; }
+.q-strip { display: flex; align-items: center; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--amber); border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; }
+.q-strip-title { font-size: 17px; white-space: nowrap; }
+.q-chips { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.q-chip { white-space: nowrap; background: var(--amber-bg); border: 1px solid rgba(245,158,11,.4); color: var(--text); border-radius: 10px; padding: 7px 12px; cursor: pointer; font-size: 15px; text-align: left; }
+.q-chip span { color: var(--muted); font-size: 13px; }
+.q-badge { background: var(--amber-bg); color: var(--amber); border-radius: 10px; padding: 8px 10px; font-weight: 700; font-size: 15px; text-align: center; }
+.q-badge b { color: var(--text); }
+.q-section { margin-bottom: 22px; }
+.q-list { display: flex; flex-direction: column; gap: 8px; }
+.q-row { display: flex; align-items: center; gap: 12px; background: var(--panel-3); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.q-section .q-row { background: var(--panel); }
+.q-no { width: 36px; height: 36px; border-radius: 50%; background: var(--amber); color: #2b1a00; font-weight: 900; display: grid; place-items: center; font-size: 18px; flex-shrink: 0; }
+.q-name { font-size: 18px; font-weight: 800; }
+.q-sub { font-size: 14px; margin-top: 2px; }
+.q-row .game-cover.xs { width: 36px; flex-shrink: 0; }
+.drawer .q-row { flex-wrap: wrap; }
+.seat-banner { background: var(--amber-bg); color: var(--text); border: 1px solid rgba(245,158,11,.5); border-radius: 12px; padding: 12px 14px; font-size: 17px; display: flex; align-items: center; gap: 10px; justify-content: space-between; }
