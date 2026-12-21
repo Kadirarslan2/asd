@@ -49,26 +49,115 @@ function dailyBackup() {
   }
 }
 
-ipcMain.handle('db:load', () => {
-  try {
-    if (!fs.existsSync(DB_FILE)) return null;
-    return JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-  } catch (e) {
-    // Bozuk dosya varsa yedekten dön
-    const bad = DB_FILE + '.bozuk-' + Date.now();
-    try { fs.renameSync(DB_FILE, bad); } catch (_) {}
-    if (fs.existsSync(DB_FILE + '.tmp')) {
-      try { return JSON.parse(fs.readFileSync(DB_FILE + '.tmp', 'utf8')); } catch (_) {}
-    }
-    return null;
-  }
-});
+// ---------------------------------------------------------------
+// Güvenli kayıt (elektrik kesintisine dayanıklı)
+//  - Önce geçici dosyaya yazılır ve diske zorla işlenir (fsync)
+//  - Eski dosya .bak olarak saklanır, sonra yeni dosya yerine konur
+//  - Açılışta en yeni SAĞLAM kopya seçilir (veri, tmp, bak, anlık yedekler, günlük yedekler)
+//  - Program her 15 sn "canlıyım" kaydı tutar; kesinti süresi buradan bulunur
+// ---------------------------------------------------------------
+const TMP_FILE = DB_FILE + '.tmp';
+const BAK_FILE = DB_FILE + '.bak';
+const ALIVE_FILE = path.join(DATA_DIR, 'canli.json');
+const SNAP_EVERY = 10 * 60 * 1000; // 10 dakikada bir anlık yedek
+const SNAP_KEEP = 12;               // son 12 anlık yedek (2 saat)
+let lastSnap = 0;
+let previousAlive = null;           // önceki çalışmanın son "canlı" kaydı
 
-ipcMain.handle('db:save', (_e, data) => {
-  const tmp = DB_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(data));
-  fs.renameSync(tmp, DB_FILE);
+function writeDurable(file, text) {
+  const fd = fs.openSync(file, 'w');
+  try {
+    fs.writeSync(fd, text);
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function readJson(file) {
+  try {
+    const txt = fs.readFileSync(file, 'utf8');
+    if (!txt.trim()) return null;
+    const j = JSON.parse(txt);
+    return j && typeof j === 'object' && Array.isArray(j.rooms) ? j : null;
+  } catch (_) { return null; }
+}
+
+function snapshotIfDue() {
+  const now = Date.now();
+  if (now - lastSnap < SNAP_EVERY) return;
+  lastSnap = now;
+  try {
+    const slot = Math.floor(now / SNAP_EVERY) % SNAP_KEEP;
+    fs.copyFileSync(DB_FILE, path.join(BACKUP_DIR, `anlik-${String(slot).padStart(2, '0')}.json`));
+  } catch (_) {}
+  dailyBackup(); // gün değiştiyse (gece açık kalırsa) günlük yedeği de al
+}
+
+function saveDb(data) {
+  data.savedAt = Date.now();
+  const text = JSON.stringify(data);
+  writeDurable(TMP_FILE, text);
+  if (fs.existsSync(DB_FILE)) {
+    try { fs.copyFileSync(DB_FILE, BAK_FILE); } catch (_) {}
+  }
+  fs.renameSync(TMP_FILE, DB_FILE);
+  snapshotIfDue();
   return true;
+}
+
+function loadDb() {
+  // 1) Ana dosya, yarım kalmış yeni kayıt (tmp) ve bir önceki kayıt (bak): en yeni sağlam olan
+  const main = [DB_FILE, TMP_FILE, BAK_FILE]
+    .map(f => ({ f, d: readJson(f) }))
+    .filter(x => x.d)
+    .sort((a, b) => (b.d.savedAt || 0) - (a.d.savedAt || 0));
+  if (main.length) {
+    const best = main[0];
+    if (best.f !== DB_FILE) {
+      // Ana dosya bozuksa sakla, kurtarılan kopyayı ana dosya yap
+      if (fs.existsSync(DB_FILE) && !readJson(DB_FILE)) { try { fs.renameSync(DB_FILE, DB_FILE + '.bozuk-' + Date.now()); } catch (_) {} }
+      try { saveDb(best.d); } catch (_) {}
+    }
+    return { data: best.d, source: best.f === DB_FILE ? 'main' : best.f === TMP_FILE ? 'tmp' : 'bak' };
+  }
+  // 2) Anlık ve günlük yedekler (en yeniden eskiye)
+  let files = [];
+  try {
+    files = fs.readdirSync(BACKUP_DIR).filter(f => /^(anlik|veri)-.*\.json$/.test(f))
+      .map(f => path.join(BACKUP_DIR, f))
+      .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+  } catch (_) {}
+  for (const f of files) {
+    const d = readJson(f);
+    if (d) {
+      if (fs.existsSync(DB_FILE)) { try { fs.renameSync(DB_FILE, DB_FILE + '.bozuk-' + Date.now()); } catch (_) {} }
+      try { saveDb(d); } catch (_) {}
+      return { data: d, source: 'backup', file: path.basename(f) };
+    }
+  }
+  if (fs.existsSync(DB_FILE)) {
+    try { fs.renameSync(DB_FILE, DB_FILE + '.bozuk-' + Date.now()); } catch (_) {}
+    return { data: null, source: 'corrupt' };
+  }
+  return { data: null, source: 'new' };
+}
+
+function writeAlive(clean = false) {
+  try { writeDurable(ALIVE_FILE, JSON.stringify({ t: Date.now(), clean })); } catch (_) {}
+}
+
+ipcMain.handle('db:load', () => ({ ...loadDb(), lastAlive: previousAlive }));
+ipcMain.handle('db:save', (_e, data) => saveDb(data));
+// Pencere kapanırken: kaydın bitmesini bekle
+ipcMain.on('db:saveSync', (e, data) => {
+  try { saveDb(data); e.returnValue = true; } catch (_) { e.returnValue = false; }
+});
+ipcMain.handle('app:autoStart', (_e, on) => {
+  try {
+    if (process.platform === 'win32' || process.platform === 'darwin') app.setLoginItemSettings({ openAtLogin: !!on });
+    return true;
+  } catch (_) { return false; }
 });
 
 ipcMain.handle('db:export', async (_e, data) => {
@@ -173,11 +262,26 @@ ipcMain.handle('cover:fetch', async (_e, id) => {
 });
 
 
+// Program iki kez açılmasın (iki pencere aynı dosyaya yazıp birbirini bozmasın)
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+}
+
 app.whenReady().then(() => {
+  if (!gotLock) return;
   ensureDirs();
+  try { previousAlive = JSON.parse(fs.readFileSync(ALIVE_FILE, 'utf8')); } catch (_) { previousAlive = null; }
+  writeAlive();
+  setInterval(writeAlive, 15000);
   dailyBackup();
   createWindow();
+  // Ekran çökerse kendini yeniden yüklesin (veriler diskte, kayıp olmaz)
+  win.webContents.on('render-process-gone', () => { setTimeout(() => { try { win.reload(); } catch (_) {} }, 1000); });
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 
+app.on('before-quit', () => writeAlive(true));
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

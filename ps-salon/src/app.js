@@ -62,6 +62,8 @@ function defaultData() {
       address: '',
       phone: '',
       uiScale: 1.1,
+      autoStart: true,
+      outageMode: 'ask',
     },
     categories: ['İçecekler', 'Sıcak İçecekler', 'Atıştırmalık', 'Çikolata & Tatlı', 'Yiyecek'],
     rooms: [
@@ -762,6 +764,7 @@ function renderDrawer() {
         <div class="t" data-dl="timer">${fmtDur(elapsedMs(s, now))}</div>
         <div class="sub">Açılış saati ${fmtTime(s.start)} · ${s.players === 4 ? '3-4' : '1-2'} kişi · ${money(s.rate)} / saat</div>
         ${s.pausedAt ? '<div class="paused-banner">⏸ SÜRE DURDURULDU</div>' : ''}
+        ${outageTotal(s) ? `<div class="sub" style="margin-top:6px">⚡ Elektrik kesintisi: <b>${fmtDurShort(outageTotal(s))}</b> ücretten düşüldü</div>` : ''}
         ${rem !== null ? `<div class="rem-banner ${rem <= 0 ? 'over' : ''}" data-dl="remaining">${remText(rem)}</div>` : ''}
         <div class="fee-grid">
           <div class="fee-box"><div class="l">Oyun</div><div class="v" data-dl="fee">${money(timeFee(s, now))}</div></div>
@@ -862,6 +865,7 @@ function checkout(ctx) {
     const { discount, total } = calc();
     return `
       ${ctx.game ? `<div class="co-line"><span>Oyun</span><b>${esc((ctx.games && ctx.games.length > 1 ? ctx.games : [ctx.game]).join(', '))}</b></div>` : ''}
+      ${ctx.outageMs ? `<div class="co-line"><span>⚡ Elektrik kesintisi (ücretsiz)</span><b>${fmtDurShort(ctx.outageMs)}</b></div>` : ''}
       ${ctx.durationMs != null ? `<div class="co-line"><span>Oyun süresi (${fmtDurShort(ctx.durationMs)})</span><b>${money(ctx.timeFee)}</b></div>` : ''}
       ${ctx.items.map(i => `<div class="co-line"><span>${i.qty} × ${esc(i.name)}</span><b>${money(i.price * i.qty)}</b></div>`).join('')}
       <div class="co-line" style="border-top:1px solid var(--line);padding-top:6px"><span>Ara toplam</span><b>${money(sub)}</b></div>
@@ -961,7 +965,7 @@ function checkout(ctx) {
         const rec = {
           id: uid(), no: db.nextNo++, kind: ctx.kind || 'masa',
           roomId: ctx.roomId || null, roomName: ctx.roomName, roomType: ctx.roomType || '',
-          game: ctx.game || '', games: ctx.games || [],
+          game: ctx.game || '', games: ctx.games || [], outageMs: ctx.outageMs || 0,
           start: ctx.start || Date.now(), end: Date.now(), durationMs: ctx.durationMs || 0, players: ctx.players || null,
           timeFee: ctx.timeFee, items: ctx.items.map(i => ({ pid: i.pid, name: i.name, price: i.price, qty: i.qty, category: product(i.pid)?.category || '' })),
           productTotal: prodTotal, subtotal: sub, discount, total,
@@ -992,7 +996,7 @@ function checkoutRoom(id) {
   checkout({
     title: r.name, kind: 'masa', roomId: r.id, roomName: r.name, roomType: r.type,
     start: s.start, durationMs: elapsedMs(s, now), players: s.players,
-    timeFee: timeFee(s, now), items: s.items, note: s.note, game: s.gameName || '', games: s.games || [],
+    timeFee: timeFee(s, now), items: s.items, note: s.note, game: s.gameName || '', games: s.games || [], outageMs: outageTotal(s),
     onDone: () => { r.session = null; setTimeout(() => offerSeat(r.id), 200); },
   });
 }
@@ -1083,6 +1087,7 @@ function receiptHtml(h) {
     ${h.kind === 'masa' ? `
       <div class="r"><span>Giriş - Çıkış:</span><span>${fmtTime(h.start)} - ${fmtTime(h.end)}</span></div>
       <div class="r"><span>Süre:</span><span>${fmtDurShort(h.durationMs)}${h.players ? ' / ' + (h.players === 4 ? '3-4' : '1-2') + ' kişi' : ''}</span></div>
+      ${h.outageMs ? `<div class="r"><span>Kesinti (düşüldü):</span><span>${fmtDurShort(h.outageMs)}</span></div>` : ''}
       ${h.game ? `<div class="r"><span>Oyun:</span><span>${esc((h.games && h.games.length ? h.games : [h.game]).join(', '))}</span></div>` : ''}` : ''}
     <hr>
     ${h.kind === 'masa' ? `<div class="r"><span>Oyun ücreti</span><span>${m(h.timeFee)}</span></div>` : ''}
@@ -1985,6 +1990,7 @@ function historyDetail(id) {
       ${h.kind === 'masa' ? `<div class="co-line"><span>Giriş – Çıkış</span><b>${fmtTime(h.start)} – ${fmtTime(h.end)}</b></div>
       <div class="co-line"><span>Süre / Kişi</span><b>${fmtDurShort(h.durationMs)} / ${h.players === 4 ? '3-4' : '1-2'} kişi</b></div>
       ${h.game ? `<div class="co-line"><span>Oyun</span><b>${esc((h.games && h.games.length ? h.games : [h.game]).join(', '))}</b></div>` : ''}
+      ${h.outageMs ? `<div class="co-line"><span>⚡ Elektrik kesintisi (ücretsiz)</span><b>${fmtDurShort(h.outageMs)}</b></div>` : ''}
       <div class="co-line"><span>Oyun ücreti</span><b>${money(h.timeFee)}</b></div>` : ''}
       ${h.items.map(i => `<div class="co-line"><span>${i.qty} × ${esc(i.name)}</span><b>${money(i.price * i.qty)}</b></div>`).join('')}
       <div class="co-line" style="border-top:1px solid var(--line);padding-top:6px"><span>Ara toplam</span><b>${money(h.subtotal)}</b></div>
@@ -2043,6 +2049,20 @@ function renderSettings() {
           <label class="check"><input type="checkbox" data-set="alarmSound" ${st.alarmSound ? 'checked' : ''}> Süre dolunca sesli alarm</label>
           <label class="check"><input type="checkbox" data-set="autoPrint" ${st.autoPrint ? 'checked' : ''}> Hesap kapatınca fiş yazdır (varsayılan)</label>
           <button class="btn" data-act="test-alarm">🔔 Alarmı Test Et</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">⚡ Elektrik Kesintisi</div>
+        <div class="form">
+          <div class="hint" style="font-size:14px">Açık masalar her değişiklikte diske kaydedilir; elektrik gidip gelince program açıldığında masalar kaldığı yerden devam eder. Ayrıca her 10 dakikada bir anlık yedek alınır.</div>
+          <div class="field"><label>Elektrik gelince program açıldığında kapalı kalınan süre için</label>
+            <select class="input" data-set="outageMode">
+              <option value="ask" ${st.outageMode === 'ask' || !st.outageMode ? 'selected' : ''}>Bana sor (önerilen)</option>
+              <option value="deduct" ${st.outageMode === 'deduct' ? 'selected' : ''}>Sormadan ücretten düş</option>
+              <option value="keep" ${st.outageMode === 'keep' ? 'selected' : ''}>Düşme, süre işlemeye devam etsin</option>
+            </select></div>
+          <label class="check"><input type="checkbox" data-set="autoStart" ${st.autoStart !== false ? 'checked' : ''}> Bilgisayar açılınca program otomatik başlasın</label>
+          <div class="hint">BIOS'ta "elektrik gelince bilgisayarı aç" (AC Power Recovery / Restore on AC Power Loss) ayarı açılırsa, elektrik gelince bilgisayar ve program kendiliğinden açılır.</div>
         </div>
       </div>
       <div class="card">
@@ -2188,6 +2208,7 @@ document.addEventListener('change', e => {
     db.settings[k] = t.type === 'checkbox' ? t.checked : t.dataset.num ? num(t.value) : t.value;
     save(); updateSidebar();
     if (['currency', 'roundMinutes', 'minMinutes', 'priceRound'].includes(k)) render();
+    if (k === 'autoStart') window.api.setAutoStart(db.settings.autoStart);
     toast('Ayar kaydedildi', 'ok', 1500);
   }
   if (t.id === 'repFrom' || t.id === 'repTo') { ui.reportFrom = fromInputDate($('#repFrom').value); ui.reportTo = fromInputDate($('#repTo').value); render(); }
@@ -2226,7 +2247,7 @@ function tick() {
     const st = roomStatus(r, now);
     const rem = remainingMs(s, now);
     // Süreli masa uyarıları
-    if (rem !== null) {
+    if (rem !== null && !startupChecking) {
       const warn = num(db.settings.warnMinutes) * 60000;
       if (warn && rem > 0 && rem <= warn && !s.warned) {
         s.warned = true; changed = true;
@@ -2270,22 +2291,117 @@ function tick() {
 }
 
 /* ------------------------------------------------------------------ *
+ *  Elektrik kesintisi / beklenmedik kapanma
+ * ------------------------------------------------------------------ */
+const OUTAGE_MIN_MS = 2 * 60000; // 2 dakikadan kısa kapanmalar önemsenmez
+
+// Kesinti süresini masanın süresinden düş (ücret yazılmaz)
+function deductOutage(s, from, to) {
+  if (s.pausedAt) return 0; // durdurulmuş masada süre zaten işlemiyordu
+  const gap = Math.max(0, to - Math.max(from, s.start));
+  const el = elapsedMs(s, to);
+  const d = Math.min(gap, Math.max(0, el - (s.segStart || 0)));
+  if (d <= 0) return 0;
+  s.pausedTotal = (s.pausedTotal || 0) + d;
+  s.outages = s.outages || [];
+  s.outages.push({ from, to, ms: d });
+  const rem = remainingMs(s, to);
+  if (rem !== null) { s.alarmed = rem <= 0; s.warned = rem <= num(db.settings.warnMinutes) * 60000; }
+  return d;
+}
+const outageTotal = s => (s?.outages || []).reduce((a, o) => a + o.ms, 0);
+
+function checkOutage(lastAlive) {
+  return new Promise(resolve => {
+    const now = Date.now();
+    const from = lastAlive?.t;
+    const open = db.rooms.filter(r => r.session && !r.session.pausedAt && r.session.start < now);
+    if (!from || now - from < OUTAGE_MIN_MS || !open.length) return resolve();
+    const gap = now - from;
+    const mode = db.settings.outageMode || 'ask';
+    const apply = ids => {
+      let n = 0;
+      db.rooms.forEach(r => { if (r.session && ids.includes(r.id) && deductOutage(r.session, from, now)) n++; });
+      save(true); render(); renderDrawer();
+      if (n) toast(`⚡ ${n} masadan ${fmtDurShort(gap)} kesinti süresi düşüldü`, 'ok', 8000);
+    };
+    if (mode === 'deduct') { apply(open.map(r => r.id)); return resolve(); }
+    if (mode === 'keep') { toast(`⚡ Program ${fmtDurShort(gap)} kapalıydı. Ayarlar gereği süreler işlemeye devam etti.`, 'warn', 8000); return resolve(); }
+    beep(2);
+    openModal({
+      title: lastAlive.clean ? '⏻ Program kapalıydı' : '⚡ Elektrik kesintisi / beklenmedik kapanma',
+      wide: true,
+      body: `
+        <div style="font-size:18px;line-height:1.6">
+          Program <b>${fmtTime(from)}</b> ile <b>${fmtTime(now)}</b> arasında <b>${fmtDurShort(gap)}</b> kapalı kaldı.
+          <br>Açık masaların tamamı kurtarıldı. Bu süre müşterilerden <b>ücretlendirilmesin</b> mi?
+        </div>
+        <div class="q-list mt">
+          ${open.map(r => {
+            const s = r.session;
+            const before = timeFee({ ...s, outages: undefined }, now);
+            const after = timeFee({ ...s, pausedTotal: (s.pausedTotal || 0) + Math.min(now - Math.max(from, s.start), Math.max(0, elapsedMs(s, now) - (s.segStart || 0))) }, now);
+            return `<label class="q-row" style="cursor:pointer">
+              <input type="checkbox" data-oid="${r.id}" checked style="width:24px;height:24px">
+              ${s.gameId ? `<div class="game-cover xs">${sessionGameImg(s)}</div>` : ''}
+              <div class="grow"><div class="q-name">${esc(r.name)}${s.gameName ? ` <span class="muted" style="font-weight:600">· ${esc(s.gameName)}</span>` : ''}</div>
+                <div class="muted q-sub">Açılış ${fmtTime(s.start)} · Süre ücreti: <s>${money(before)}</s> → <b class="green">${money(after)}</b></div></div>
+            </label>`;
+          }).join('')}
+        </div>
+        <div class="hint mt" style="font-size:14px">İşaretli masalarda kapalı kalınan süre, masa durdurulmuş gibi sayılır. Ayarlar'dan bu sorunun hiç sorulmamasını da seçebilirsiniz.</div>`,
+      foot: `<button class="btn btn-lg" id="ocKeep">Hayır, süre işlemeye devam etsin</button>
+             <button class="btn btn-green btn-lg" id="ocApply">✔ Evet, kesinti süresini düş</button>`,
+      onMount: m => {
+        $('#ocApply', m).onclick = () => { const ids = $$('[data-oid]', m).filter(c => c.checked).map(c => c.dataset.oid); closeModal(); apply(ids); };
+        $('#ocKeep', m).onclick = () => closeModal();
+      },
+      onClose: resolve,
+    });
+  });
+}
+
+function recoveryNotice(res) {
+  if (res.source === 'tmp' || res.source === 'bak') toast('💾 Son kayıt yarım kalmıştı, veriler güvenli kopyadan kurtarıldı.', 'warn', 10000);
+  if (res.source === 'backup') {
+    openModal({
+      title: '💾 Veriler yedekten kurtarıldı',
+      body: `<div style="font-size:17px;line-height:1.6">Ana veri dosyası bozulmuştu (muhtemelen elektrik kesintisi). Veriler en son yedekten (<b>${esc(res.file || '')}</b>) geri yüklendi.<br><span class="muted">Yedek alındıktan sonraki son birkaç dakikadaki işlemleri kontrol edin.</span></div>`,
+      foot: '<button class="btn btn-accent btn-lg" data-act="modal-close">Tamam</button>',
+    });
+  }
+  if (res.source === 'corrupt') {
+    openModal({
+      title: '⚠ Veri dosyası okunamadı',
+      body: `<div style="font-size:17px;line-height:1.6">Veri dosyası bozuk ve yedek bulunamadı. Bozuk dosya silinmedi, "veri.json.bozuk-..." adıyla saklandı. Elinizde dışa aktarılmış bir yedek varsa <b>Ayarlar → Yedekten Geri Yükle</b> ile yükleyebilirsiniz.</div>`,
+      foot: '<button class="btn btn-accent btn-lg" data-act="modal-close">Tamam</button>',
+    });
+  }
+}
+
+/* ------------------------------------------------------------------ *
  *  Başlat
  * ------------------------------------------------------------------ */
+let startupChecking = true; // açılış kontrolleri bitene kadar alarm çalmasın
 (async function init() {
-  let data = null;
-  try { data = await window.api.load(); } catch (e) { console.error(e); }
+  let res = { data: null, source: 'new' };
+  try { res = await window.api.load(); } catch (e) { console.error(e); }
+  const data = res.data;
   db = data ? migrate(data) : defaultData();
   if (!data) save(true);
   applyScale();
+  window.api.setAutoStart(db.settings.autoStart !== false);
   render();
-  if (!db.settings.coversDownloaded && db.games.some(g => !g.image)) setTimeout(() => downloadAllCovers({ silent: true }), 1500);
   tick();
+  recoveryNotice(res);
+  if (data) await checkOutage(res.lastAlive);
+  startupChecking = false;
+  if (!db.settings.coversDownloaded && db.games.some(g => !g.image)) setTimeout(() => downloadAllCovers({ silent: true }), 1500);
   setInterval(tick, 1000);
   window.api.dataPath().then(p => { const el = $('#dataPath'); if (el) el.textContent = p; });
   // Ayarlar sayfası açıldığında yolu göster
   new MutationObserver(() => { const el = $('#dataPath'); if (el && el.textContent === '...') window.api.dataPath().then(p => { el.textContent = p; }); })
     .observe($('#view'), { childList: true });
   // Kapanırken bekleyen kaydı yaz
-  window.addEventListener('beforeunload', () => { clearTimeout(saveTimer); window.api.save(db); });
+  window.addEventListener('beforeunload', () => { clearTimeout(saveTimer); window.api.saveSync(db); });
 })();

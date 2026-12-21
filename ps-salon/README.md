@@ -88,6 +88,15 @@ Tüm kapanmış hesaplar, arama, detay, fişi tekrar yazdırma, kayıt silme, CS
 - Alarm, kritik stok seviyesi, otomatik fiş yazdırma
 - Yedeği dışa aktar / geri yükle, geçmişi temizle, tümünü sıfırla
 
+## ⚡ Elektrik kesintisine karşı koruma
+
+- **Masalar kaybolmaz:** Her işlem anında diske yazılır (diske zorla işlenir). Elektrik gidip gelince program açıldığında açık masalar, süreleri, adisyonları ve sıra kaldığı yerden devam eder.
+- **Kesinti süresi ücrete yazılmaz:** Program açılınca kaç dakika kapalı kalındığını hesaplar ve sorar: *"Program 16:27–17:07 arası 40 dk kapalı kaldı. Bu süre ücretlendirilmesin mi?"* Her masanın eski ve yeni ücreti gösterilir; masa masa seçilebilir. Düşülen süre fişte ve hesap geçmişinde *"Elektrik kesintisi (ücretsiz)"* olarak yazar. (Ayarlar'dan "sormadan düş" veya "hiç düşme" seçilebilir.)
+- **Dosya bozulmasına karşı:** Kayıt yazılırken elektrik giderse bir önceki sağlam kopyadan (`veri.json.bak`) otomatik kurtarılır. Ayrıca her 10 dakikada bir anlık yedek (son 2 saat) ve her gün bir günlük yedek (son 30 gün) alınır.
+- **Otomatik başlama:** Bilgisayar açılınca program kendiliğinden açılır (Ayarlar'dan kapatılabilir). BIOS'ta *"Restore on AC Power Loss / AC Power Recovery = Power On"* ayarı açılırsa elektrik gelince bilgisayar da kendiliğinden açılır.
+- Program yanlışlıkla iki kez açılamaz (iki pencere aynı dosyayı bozmasın diye).
+- **Öneri:** Kasa bilgisayarına küçük bir **UPS (kesintisiz güç kaynağı)** takılırsa kesinti anında bile program çalışmaya devam eder.
+
 ## Veriler nerede?
 
 `%APPDATA%\PS Salon Yönetim\veri.json` — her gün `yedekler` klasörüne otomatik yedek alınır (son 30 gün). Uygulama kapansa bile açık masaların süresi kaldığı yerden devam eder.
