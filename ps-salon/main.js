@@ -158,7 +158,7 @@ ipcMain.handle('app:autoStart', (_e, on) => {
     if (process.platform === 'win32' || process.platform === 'darwin') {
       // Taşınabilir exe geçici klasörden çalışır; gerçek exe yolunu kaydet
       const exe = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
-      app.setLoginItemSettings({ openAtLogin: !!on, path: exe });
+      app.setLoginItemSettings({ openAtLogin: !!on, path: exe, name: 'PS Salon Yonetim' });
     }
     return true;
   } catch (_) { return false; }
@@ -267,6 +267,7 @@ ipcMain.handle('cover:fetch', async (_e, id) => {
 
 
 // Program iki kez açılmasın (iki pencere aynı dosyaya yazıp birbirini bozmasın)
+if (process.platform === 'win32') app.setAppUserModelId('com.pssalon.app');
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();

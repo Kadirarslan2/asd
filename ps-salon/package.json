@@ -7,9 +7,9 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win portable --x64",
-    "dist:setup": "electron-builder --win nsis --x64",
+    "dist:setup": "electron-builder --win dir --x64 && node build/make-installer.js",
     "dist:linux": "electron-builder --linux AppImage",
-    "dist:all": "electron-builder --win --x64"
+    "dist:all": "electron-builder --win portable --x64 && node build/make-installer.js"
   },
   "author": "PS Salon",
   "license": "MIT",
@@ -39,28 +39,11 @@
           "arch": [
             "x64"
           ]
-        },
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
         }
       ]
     },
     "linux": {
       "icon": "build/icon.png"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "PS Salon Yönetim",
-      "artifactName": "PS-Salon-Yonetim-Kurulum-${version}.exe",
-      "installerIcon": "build/icon.ico",
-      "uninstallerIcon": "build/icon.ico",
-      "language": "1055"
     },
     "afterPack": "build/afterPack.js",
     "portable": {
