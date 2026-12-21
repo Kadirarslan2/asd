@@ -6,23 +6,65 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable",
-    "dist:setup": "electron-builder --win nsis",
-    "dist:linux": "electron-builder --linux AppImage"
+    "dist": "electron-builder --win portable --x64",
+    "dist:setup": "electron-builder --win nsis --x64",
+    "dist:linux": "electron-builder --linux AppImage",
+    "dist:all": "electron-builder --win --x64"
   },
   "author": "PS Salon",
   "license": "MIT",
   "devDependencies": {
     "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "resedit": "^2.0.3"
   },
   "build": {
     "appId": "com.pssalon.app",
     "productName": "PS Salon Yönetim",
-    "directories": { "output": "dist" },
-    "files": ["main.js", "preload.js", "src/**/*", "build/icon.png"],
-    "win": { "icon": "build/icon.png" },
-    "linux": { "icon": "build/icon.png" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true }
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "build/icon.png"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "PS Salon Yönetim",
+      "artifactName": "PS-Salon-Yonetim-Kurulum-${version}.exe",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "language": "1055"
+    },
+    "afterPack": "build/afterPack.js",
+    "portable": {
+      "artifactName": "PS-Salon-Yonetim-Tasinabilir-${version}.exe"
+    }
   }
 }

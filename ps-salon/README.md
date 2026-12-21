@@ -14,11 +14,19 @@ npm install
 npm start
 ```
 
-### Tek dosya .exe oluşturmak
+### Hazır .exe ile (Node.js gerekmez)
+
+`PS-Salon-Yonetim-Tasinabilir-1.0.0.exe` dosyasını istediğiniz klasöre (ör. Masaüstü) koyup çift tıklayın. Kurulum gerekmez.
+Veriler exe'nin yanında değil, `%APPDATA%\PS Salon Yönetim` klasöründe saklanır; exe'yi taşımak veya yeni sürümle değiştirmek verileri etkilemez.
+
+> İlk açılışta Windows "Windows kişisel bilgisayarınızı korudu" uyarısı verebilir (exe dijital imzalı olmadığı için). **Ek bilgi → Yine de çalıştır** deyin.
+
+### .exe'yi kendiniz oluşturmak
 
 ```bash
+npm install
 npm run dist          # dist/ klasörüne taşınabilir (kurulumsuz) .exe
-npm run dist:setup    # kurulum sihirbazlı .exe (masaüstü kısayolu oluşturur)
+npm run dist:setup    # kurulum sihirbazlı .exe (Windows'ta derleyin; Linux'ta wine gerekir)
 ```
 
 ## Kolay kullanım

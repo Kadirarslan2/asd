@@ -155,7 +155,11 @@ ipcMain.on('db:saveSync', (e, data) => {
 });
 ipcMain.handle('app:autoStart', (_e, on) => {
   try {
-    if (process.platform === 'win32' || process.platform === 'darwin') app.setLoginItemSettings({ openAtLogin: !!on });
+    if (process.platform === 'win32' || process.platform === 'darwin') {
+      // Taşınabilir exe geçici klasörden çalışır; gerçek exe yolunu kaydet
+      const exe = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+      app.setLoginItemSettings({ openAtLogin: !!on, path: exe });
+    }
     return true;
   } catch (_) { return false; }
 });
