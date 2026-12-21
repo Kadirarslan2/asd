@@ -1,0 +1,11 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('api', {
+  load: () => ipcRenderer.invoke('db:load'),
+  save: data => ipcRenderer.invoke('db:save', data),
+  exportBackup: data => ipcRenderer.invoke('db:export', data),
+  importBackup: () => ipcRenderer.invoke('db:import'),
+  saveText: (name, content) => ipcRenderer.invoke('file:saveText', { name, content }),
+  printHtml: html => ipcRenderer.invoke('print:html', html),
+  dataPath: () => ipcRenderer.invoke('app:dataPath'),
+});

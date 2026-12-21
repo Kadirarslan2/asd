@@ -1,0 +1,78 @@
+# 🎮 PS Salon Yönetim
+
+PlayStation salonları için masaüstü uygulaması: masa/oda açma-kapama, saatlik ücret, adisyon (cips, içecek, çikolata, yiyecek… görselleriyle), hesap kapatma, fiş yazdırma, stok ve raporlar. İnternet gerektirmez; veriler bilgisayarınızda saklanır.
+
+## Kurulum ve Çalıştırma (Windows)
+
+1. [Node.js LTS](https://nodejs.org) kurun.
+2. Bu klasördeki **`baslat.bat`** dosyasına çift tıklayın. (İlk açılışta gerekli paketleri kendisi indirir.)
+
+Veya komut satırından:
+
+```bash
+npm install
+npm start
+```
+
+### Tek dosya .exe oluşturmak
+
+```bash
+npm run dist          # dist/ klasörüne taşınabilir (kurulumsuz) .exe
+npm run dist:setup    # kurulum sihirbazlı .exe (masaüstü kısayolu oluşturur)
+```
+
+## Özellikler
+
+### Masalar / Odalar
+- Masa/oda **ekleme, düzenleme, silme** (PS5, PS4, VIP Oda, Xbox, Simülatör…)
+- Her masa için **saatlik ücret**: 1-2 kol ve 3-4 kol ayrı fiyat
+- **Süresiz (açık masa)** veya **süreli** açma (30 dk, 1 saat, 2 saat, özel). Süre bitimine X dk kala uyarı, bitince **sesli alarm** ve yanıp sönen kart
+- Canlı sayaç, anlık süre ücreti ve toplam tutar
+- **Duraklat / devam et** (duraklatılan süre ücrete yansımaz)
+- Oyun sırasında **kol sayısı değiştirme** — geçen süre eski fiyattan, kalan süre yeni fiyattan hesaplanır
+- **Masa taşıma** (süre ve adisyon yeni masaya geçer)
+- **Süre ekleme**, **başlangıç saatini düzeltme**, müşteri notu
+- Ücret almadan **iptal** (ürünler stoğa geri döner)
+
+### Adisyon / Ürünler
+- Görselli ürün seçimi: kategoriler (İçecekler, Sıcak İçecekler, Atıştırmalık, Çikolata & Tatlı, Yiyecek)
+- 26 hazır ürün + 26 hazır görsel; isterseniz **kendi ürün fotoğrafınızı yükleyin**
+- Adet artır/azalt, kaldır
+- **Stok takibi** (çay/tost gibi ürünlerde kapatılabilir), kritik stok uyarısı, hızlı stok girişi
+- Kategori ekleme / yeniden adlandırma / sıralama
+
+### Hesap Kapatma
+- Süre ücreti + ürünler özeti
+- **İndirim** (₺ veya %), tek tıkla **ikram**
+- Ödeme: **Nakit, Kredi Kartı, Havale/EFT, Nakit+Kart (bölünmüş)**
+- Alınan nakit → **para üstü** hesabı, hızlı tutar butonları
+- **Fiş yazdırma** (58/80 mm termal yazıcıya uygun)
+
+### Tezgah Satışı (F2)
+Masa açmadan doğrudan ürün satışı.
+
+### Raporlar
+- Bugün / Dün / Bu hafta / Bu ay / Geçen ay / Tümü / Özel tarih aralığı
+- Toplam ciro, oyun geliri, ürün geliri, indirimler, nakit/kart/havale dağılımı
+- Masa bazında gelir, saatlere göre ciro grafiği, kategori satışları, en çok satan ürünler, günlük döküm
+- **Gün sonu raporu yazdırma**, Excel'e (CSV) aktarma
+
+### Hesap Geçmişi
+Tüm kapanmış hesaplar, arama, detay, fişi tekrar yazdırma, kayıt silme, CSV.
+
+### Ayarlar
+- Salon adı, adres, telefon, fiş alt yazısı, para birimi
+- **Süre yuvarlama** (başlanan her 5/10/15/30/60 dk tam sayılır), **minimum ücret süresi**, **tutar yuvarlama**
+- Alarm, kritik stok seviyesi, otomatik fiş yazdırma
+- Yedeği dışa aktar / geri yükle, geçmişi temizle, tümünü sıfırla
+
+## Veriler nerede?
+
+`%APPDATA%\PS Salon Yönetim\veri.json` — her gün `yedekler` klasörüne otomatik yedek alınır (son 30 gün). Uygulama kapansa bile açık masaların süresi kaldığı yerden devam eder.
+
+## Kısayollar
+
+| Tuş | İşlev |
+|-----|-------|
+| `F2` | Tezgah satışı |
+| `Esc` | Pencere / masa panelini kapat |
