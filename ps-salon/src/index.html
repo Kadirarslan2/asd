@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https://*.steamstatic.com; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>PS Salon Yönetim</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 64 64"><circle cx="18" cy="22" r="8" fill="none" stroke="currentColor" stroke-width="4"/><path d="M40 14 l12 16 h-24z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M12 40 l12 12 M24 40 l-12 12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><rect x="34" y="38" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="4"/></svg>
+        </div>
+        <div>
+          <div class="brand-name" id="brandName">PS Salon</div>
+          <div class="brand-sub">Yönetim Paneli</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-btn active" data-view="rooms"><span class="ico">🎮</span> Masalar / Odalar</button>
+        <button class="nav-btn" data-view="queue"><span class="ico">👥</span> Sıra <span class="nav-count" id="queueCount" hidden>0</span></button>
+        <button class="nav-btn" data-view="games"><span class="ico">🕹</span> Oyunlar</button>
+        <button class="nav-btn" data-view="products"><span class="ico">🥤</span> Ürünler & Stok</button>
+        <button class="nav-btn" data-view="reports"><span class="ico">📊</span> Raporlar</button>
+        <button class="nav-btn" data-view="history"><span class="ico">🧾</span> Hesap Geçmişi</button>
+        <button class="nav-btn" data-view="settings"><span class="ico">⚙️</span> Ayarlar</button>
+      </nav>
+      <button class="btn btn-accent counter-btn" id="counterSaleBtn">🛒 Tezgah Satışı</button>
+      <div class="side-today">
+        <div class="side-today-title">Bugün</div>
+        <div class="side-row"><span>Ciro</span><b id="todayRevenue">0</b></div>
+        <div class="side-row"><span>Kapanan hesap</span><b id="todayCount">0</b></div>
+        <div class="side-row"><span>Açık masa</span><b id="openCount">0</b></div>
+        <div class="side-row"><span>Masadaki tutar</span><b id="openAmount">0</b></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <h1 id="viewTitle">Masalar / Odalar</h1>
+        <div class="topbar-right">
+          <div class="clock" id="clock">--:--:--</div>
+        </div>
+      </header>
+      <section class="view" id="view"></section>
+    </main>
+
+    <aside class="drawer" id="drawer"></aside>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop"><div class="modal" id="modal"></div></div>
+  <div class="toasts" id="toasts"></div>
+
+  <script src="art.js"></script>
+  <script src="games.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

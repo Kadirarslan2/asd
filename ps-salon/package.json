@@ -1,0 +1,53 @@
+{
+  "name": "ps-salon",
+  "productName": "PS Salon Yönetim",
+  "version": "1.0.0",
+  "description": "PlayStation salonu için masa/oda, süre ücreti, adisyon ve kasa yönetimi masaüstü uygulaması",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64",
+    "dist:setup": "electron-builder --win dir --x64 && node build/make-installer.js",
+    "dist:linux": "electron-builder --linux AppImage",
+    "dist:all": "electron-builder --win portable --x64 && node build/make-installer.js"
+  },
+  "author": "PS Salon",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "resedit": "^2.0.3"
+  },
+  "build": {
+    "appId": "com.pssalon.app",
+    "productName": "PS Salon Yönetim",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "build/icon.png"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "icon": "build/icon.png"
+    },
+    "afterPack": "build/afterPack.js",
+    "portable": {
+      "artifactName": "PS-Salon-Yonetim-Tasinabilir-${version}.exe"
+    }
+  }
+}
