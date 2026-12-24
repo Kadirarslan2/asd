@@ -4,7 +4,7 @@ const L=JSON.parse(fs.readFileSync('veri/adaylar.json')),FPS=24;const say={};for
 const ids=process.argv.slice(2),q=ids.length?ids.map(i=>L.find(k=>k.id==i)):[{ad:'Salonunuzun Adı',id:'ornek-dugun-salonu',s:'organizasyon',v:0}];
 (async()=>{fs.mkdirSync('cikti/video',{recursive:true});const b=await chromium.launch();
 const cek=async k=>{const p=await b.newPage({viewport:{width:360,height:640},deviceScaleFactor:2});await p.route('https://images.unsplash.com/**',r=>r.fulfill({path:'veri/foto/'+r.request().url().match(/photo-([\w-]+)/)[1]+'.jpg'}));
-await p.clock.install();await p.setContent(DG.site(k).replace(/loading="lazy"/g,''),{waitUntil:'load'});await p.evaluate(()=>document.fonts.ready);
+await p.clock.install();await p.setContent(DG.site(k).replace(/loading="lazy"/g,'').replace('},5200)','},9e8)'),{waitUntil:'load'});await p.evaluate(()=>document.fonts.ready);
 await p.evaluate(()=>{document.documentElement.style.scrollBehavior='auto';const d=document.createElement('div');d.id='dk';d.style.cssText='position:fixed;z-index:99;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fffc;box-shadow:0 0 0 3px #0005;opacity:0;pointer-events:none';document.body.append(d);window.T0=new WeakMap();
 window.kare=ms=>{for(const a of document.getAnimations()){if(a.playState!='paused'){a.pause();if(!T0.has(a)){T0.set(a,1);a.currentTime=0}}a.currentTime=+a.currentTime+ms}};
 window.dok=(s,n=0)=>{const e=[...document.querySelectorAll(s)].filter(x=>!x.disabled)[n],r=e.getBoundingClientRect(),d=document.getElementById('dk');d.style.left=r.left+r.width/2+'px';d.style.top=(s=='#ip'?r.bottom-20:r.top+r.height/2)+'px';d.style.opacity=1;window.dkS=9;e.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
