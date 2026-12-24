@@ -85,7 +85,7 @@ for r in D:
     if not s or not re.search('[a-zA-ZçğıöşüÇĞİÖŞÜ]{3}',nm) or re.search(r'0?5\d\d[ -]?\d{3}',nm): S['uygun olmayan kategori']+=1;continue
     a=r['addresses'][0] if r['addresses'] else {}
     adr=re.sub(r'\s+',' ',a.get('freeform') or '').strip()
-    if len(adr)<5: adr=''
+    if len(adr)<5 or low(adr) in('teslimat','ankara','mamak','mamak ankara'): adr=''
     soc=(r['socials'] or [])+[u for u in r['websites'] or [] if 'instagram' in u]
     ig=any('instagram' in u for u in soc)
     p=round(W[s]*5+r['confidence']*35+(8 if adr else 0)+(7 if ig else 0)); p=min(p,99)
