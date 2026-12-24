@@ -11,3 +11,7 @@ const js=x=>JSON.stringify(x).replace(/</g,'\\u003c');
 const tpl=fs.readFileSync('panel_sablon.html','utf8');
 fs.writeFileSync('cikti/panel.html',tpl.replace('/*SABLON*/',()=>fs.readFileSync('sablon.js','utf8').replace(/<\/script/g,'<\\/script')).replace('/*VERI*/',()=>`const L=${js(L)},O=${js(O)};`));
 console.log(L.length,'site üretildi');
+
+// Yayınlanabilir sürüm: cikti/yayin (panel ayrı dosyalarla, fotoğraflar foto/ içinde)
+fs.mkdirSync('cikti/yayin/foto',{recursive:true});fs.copyFileSync('sablon.js','cikti/yayin/sablon.js');fs.writeFileSync('cikti/yayin/veri.js',`const L=${js(L)},O=${js(O)};`);
+fs.writeFileSync('cikti/yayin/index.html',tpl.replace('<script>/*SABLON*/</script><script>/*VERI*/','<script src="sablon.js"></script><script src="veri.js"></script><script>'));
