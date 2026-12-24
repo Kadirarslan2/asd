@@ -13,3 +13,4 @@ node 3_uret.js          # cikti/panel.html, cikti/siteler/, cikti/isletmeler.csv
 Taslak siteler `noindex` işaretlidir ve resmî site olmadıklarını yazar. İşletme onay vermeden yayınlamayın.
 
 Veri: Overture Maps Foundation (CDLA-Permissive-2.0 ve kaynak lisansları).
+Fotoğraflar: Unsplash, örnek amaçlı ve internetten yüklenir; satışta işletmenin kendi fotoğraflarıyla değiştirin.
