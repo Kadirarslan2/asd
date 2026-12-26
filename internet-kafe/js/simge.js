@@ -1,4 +1,4 @@
-// Köşe Net için elle çizilmiş simge ve logolar. Hepsi SVG, renkleri ve küçük hareketleri kendinden.
+// VOLTKAN için elle çizilmiş simge ve logolar. Hepsi SVG, renkleri ve küçük hareketleri kendinden.
 let uid = 0;
 const G = (a, b, r = 135) => { const id = 'g' + (++uid); return [`<defs><linearGradient id="${id}" gradientTransform="rotate(${r} .5 .5)"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`, `url(#${id})`]; };
 const app = (a, b, art) => { const [d, u] = G(a, b, 60); return `${d}<rect width="64" height="64" rx="15" fill="${u}"/><path d="M0 15A15 15 0 0 1 15 0h34a15 15 0 0 1 15 15v9C44 30 20 30 0 22z" fill="#fff" opacity=".13"/>${art}`; };
@@ -38,8 +38,8 @@ const I = {
   tarama: () => app('#fff', '#ccd', ''),
 };
 export const icon = (k, s = 64, cls = '') => `<svg class="ic ${cls}" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true">${(I[k] || I.tarama)()}</svg>`;
-// Köşe Net logosu: köşe taşı biçimli K ve neon çizgi
-export const logo = (h = 90) => { const [d, u] = G('#ff8a5c', '#e2492c', 60); return `<svg class="logo" height="${h}" viewBox="0 0 100 100" aria-hidden="true">${d}<path d="M8 8h62l22 22v62H8z" fill="${u}"/><path d="M70 8v22h22z" fill="#8e2c17"/><path d="M28 26v48M28 52l26-26M37 45l25 29" stroke="#fff8ea" stroke-width="12" fill="none" stroke-linecap="square"/><path class="ic-neon" d="M74 62a10 10 0 0 1 0 14M80 55a20 20 0 0 1 0 28" stroke="#8ff0ff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`; };
+// VOLTKAN logosu: lav renkli V, ortasında şimşek
+export const logo = (h = 90) => { const [d, u] = G('#ff9a3c', '#d2261b', 60); return `<svg class="logo" height="${h}" viewBox="0 0 100 100" aria-hidden="true">${d}<path d="M3 13h26l21 50 21-50h26L61 95H39z" fill="${u}"/><path d="M71 13h26L61 95h-9l-2-32z" fill="#7d1408" opacity=".38"/><path class="ic-neon" d="M60 1L34 50h14l-7 31 28-43H54L67 1z" fill="#ffe9a8" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/></svg>`; };
 // slot sembolleri
 export const SYM = { cay:`<path d="M20 12h24c-1 12-5 14-5 20s5 9 4 18H21c-1-9 4-12 4-18s-4-8-5-20z" fill="#c4431a" stroke="#ffe9d0" stroke-width="3"/><ellipse cx="32" cy="54" rx="21" ry="4" fill="#fff"/>`, kiraz:`<path d="M24 42C24 24 34 16 46 10M44 42c0-14 0-24 2-32" stroke="#4fae5a" stroke-width="4" fill="none"/><circle cx="22" cy="46" r="11" fill="#e8304a"/><circle cx="45" cy="47" r="11" fill="#c91f3a"/>`, zil:`<path d="M32 8c14 0 15 14 16 24 1 8 6 10 6 14H10c0-4 5-6 6-14 1-10 2-24 16-24z" fill="#ffce4a"/><circle cx="32" cy="51" r="6" fill="#c98a1b"/>`, cip:`<rect x="14" y="14" width="36" height="36" rx="5" fill="#1b7a5c"/><rect x="23" y="23" width="18" height="18" rx="3" fill="#c9d3d8"/><path d="M20 8v6m8-6v6m8-6v6m8-6v6M20 50v6m8-6v6m8-6v6m8-6v6M8 20h6m-6 8h6m-6 8h6m-6 8h6M50 20h6m-6 8h6m-6 8h6m-6 8h6" stroke="#f7cf6b" stroke-width="3"/>`, yedi:`<path d="M14 12h38v9L34 54H21l17-30H14z" fill="#ff4a3a" stroke="#ffe066" stroke-width="3"/>`, elmas:`<path d="M18 12h28l12 14-26 28L6 26z" fill="#58d8ff"/><path d="M18 12l14 42L46 12M6 26h52" stroke="#dff8ff" stroke-width="2.500" fill="none"/>` };
 export const sym = k => `<svg viewBox="0 0 64 64" width="100%" height="100%">${SYM[k]}</svg>`;

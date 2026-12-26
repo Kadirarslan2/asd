@@ -1,4 +1,6 @@
-# Köşe Net
+# NEON VARDİYA
+
+Marka ve yapımcı adı: VOLTKAN.
 
 Birinci şahıs, 3B, Türkçe internet kafe simülatörü. Klavye ve fareyle oynanır.
 

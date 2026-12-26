@@ -69,7 +69,7 @@ export const ADS = {
   radyo:  { ad:'Yerel radyo', cost:2400, d:4, v:1.32, lvl:4, desc:'Dört gün, müşteri +%32' }, yayinci:{ ad:'Ünlü yayıncı', cost:7000, d:5, v:1.55, lvl:7, desc:'Beş gün, müşteri +%55' },
 };
 export const MARKET = {
-  kose: { ad:'KöşeCoin', k:'KOS', p:120, vol:.09, dr:.001 }, simit: { ad:'Simit Gıda', k:'SMT', p:48, vol:.022, dr:.0016 }, volta: { ad:'Volta Enerji', k:'VLT', p:210, vol:.03, dr:.0012 },
+  kose: { ad:'VoltCoin', k:'KOS', p:120, vol:.09, dr:.001 }, simit: { ad:'Simit Gıda', k:'SMT', p:48, vol:.022, dr:.0016 }, volta: { ad:'Volta Enerji', k:'VLT', p:210, vol:.03, dr:.0012 },
   piksel: { ad:'Piksel Grafik', k:'PKS', p:340, vol:.045, dr:.002 }, ruzgar: { ad:'Rüzgâr Hava', k:'RZG', p:75, vol:.035, dr:.0008 }, dogan: { ad:'DoganCoin', k:'DGN', p:3, vol:.17, dr:-.002 },
 };
 export const HEADLINES = [['yeni nesil ürününü duyurdu', .16], ['beklenenden çok kâr açıkladı', .12], ['büyük bir ihale kazandı', .1], ['hakkında soruşturma söylentisi', -.14], ['deposunda yangın çıktı', -.12], ['yöneticisi istifa etti', -.1], ['sosyal medyada alay konusu oldu', -.07], ['ünlü bir yatırımcı hisse topladı', .13]];

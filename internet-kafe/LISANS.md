@@ -1,4 +1,4 @@
-# Köşe Net: kaynaklar
+# VOLTKAN: kaynaklar
 
 - `assets/people`: Microsoft Rocketbox avatarları (lisans: `assets/people/LICENSE-rocketbox.txt`)
 - `assets/foto`: Unsplash fotoğrafları (Unsplash lisansı)

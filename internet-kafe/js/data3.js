@@ -11,6 +11,7 @@ export const DUKKAN = {
   terzi:{ k:'terzi', ad:'TERZİ NURAN', c:'#6d2a55', sim:'igne', img:'foto/clothes', kim:'Nuran Hanım', look:'Female_Adult_08', soz:'Personelin üstü başı dükkânın vitrinidir.' },
   firin:{ k:'firin', ad:'SİMİT FIRINI', c:'#a8641c', c2:'#ffe9c2', sim:'simit', img:'foto/bakery', aw:1, vt:'firin', kim:'Fırıncı Şükrü', look:'Male_Adult_02', soz:'Tepsi yeni çıktı, elin yanar.' },
   cicek:{ k:'cicek', ad:'ÇİÇEKÇİ GÜL', c:'#8c2f5b', sim:'cicek', img:'foto/flower', aw:1, vt:'cicek', it:1, kim:'Gül Abla', look:'Female_Adult_09', soz:'İki dal çiçek, bütün salonun havasını değiştirir.' },
+  dekor:{ k:'dekor', ad:'DEKOR DÜNYASI', c:'#5a2d86', c2:'#ffd0f2', sim:'dekor', img:'foto/gaming', aw:1, vt:'dekor', neon:1, it:1, kim:'Tasarımcı Ece', look:'Female_Adult_13', soz:'Bir dükkân önce gözle gezilir. Tarzını seç, gerisini birlikte kurarız.' },
   gazete:{ k:'gazete', ad:'KÖŞE GAZETE BASIM', c:'#22314d', sim:'gazete', img:'foto/newsp', vt:'gazete', kim:'Matbaacı Orhan', look:'Male_Adult_16', soz:'Gazete de var, el ilanı da basarız.' },
   turbo:{ k:'turbo', ad:'TURBO NET', c:'#c01d5e', c2:'#37e0ff', sim:'simsek', img:'foto/game3', neon:1, it:1, kim:'Kasadaki çocuk', look:'Male_Adult_10', soz:'Abi masa mı? Sen… karşıdaki kafenin sahibi değil misin?' },
   emlak:{ k:'emlak', ad:'ANAHTAR EMLAK', c:'#1f6d8c', sim:'anahtar', img:'foto/off2', vt:'emlak', kim:'Emlakçı Tarık', look:'Business_Male_06', soz:'Arkandaki depo boşalıyor. Duvarı yıkar, salonu büyütürüz.' },

@@ -1,17 +1,18 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><title>Köşe Net</title>
-<meta name="claude:search" content="Köşe Net, gerçekçi 3B grafikli Türkçe bir internet kafe simülatörü oyunu. Birinci şahıs görünümle dükkân işletilir: müşteri oturtulur, çay taşınır, bilgisayar onarılır, personel ve yeni şube alınır. Açık ve koyu tema, neon ışıklı salon. Internet cafe simulator, tycoon, business sim game.">
+<html lang="tr"><head><meta charset="utf-8"><title>NEON VARDİYA</title>
+<meta name="claude:search" content="NEON VARDİYA (VOLTKAN), gerçekçi 3B grafikli Türkçe internet kafe ve oyun salonu simülatörü. Birinci şahıs: bilgisayar, konsol köşesi ve yarış simülatörü parça parça elle kurulur, onarılır; dekor market, her iş kolu için ayrı işçi, büyük mahalle, hava durumu, kariyer bölümleri. Internet cafe simulator, gaming arena tycoon, sim racing, business sim game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/oyun2.css">
 <link rel="stylesheet" href="css/oyun3.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/voltkan.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script></head>
 <body>
 <canvas id="view" aria-label="Oyun görünümü"></canvas>
 <div id="labels"></div>
-<div id="load"><svg class="logo" height="120" viewBox="0 0 100 100" aria-hidden="true"><path d="M8 8h62l22 22v62H8z" fill="#ff6b4a"/><path d="M70 8v22h22z" fill="#8e2c17"/><path d="M28 26v48M28 52l26-26M37 45l25 29" stroke="#fff8ea" stroke-width="12" fill="none" stroke-linecap="square"/><path class="ic-neon" d="M74 62a10 10 0 0 1 0 14M80 55a20 20 0 0 1 0 28" stroke="#8ff0ff" stroke-width="4" fill="none" stroke-linecap="round"/></svg><h1>Köşe Net</h1><p id="loadtxt">Kepenk açılıyor</p><div class="bar"><i id="loadbar"></i></div></div>
+<div id="load"><svg class="logo" height="130" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff9a3c"/><stop offset="1" stop-color="#d2261b"/></linearGradient></defs><path d="M3 13h26l21 50 21-50h26L61 95H39z" fill="url(#vg)"/><path d="M71 13h26L61 95h-9l-2-32z" fill="#7d1408" opacity=".38"/><path class="ic-neon" d="M60 1L34 50h14l-7 31 28-43H54L67 1z" fill="#ffe9a8" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/></svg><h1>VOLTKAN</h1><p class="snr">sunar: NEON VARDİYA</p><p id="loadtxt">Kepenk açılıyor</p><div class="bar"><i id="loadbar"></i></div></div>
 <section id="title" hidden></section>
 <div id="hud" hidden>
   <div id="stat"></div>
@@ -22,6 +23,7 @@
   <div id="stick"><i id="knob"></i></div><button id="act">Kullan</button>
 </div>
 <div id="bench" hidden><div id="b-card"></div><div id="b-side" hidden></div><div id="b-hint"></div><div id="b-tools"></div></div>
+<div id="kur" hidden></div>
 <div id="cam" hidden></div>
 <section id="os" hidden aria-label="Ofis bilgisayarı"></section>
 <div id="edge" hidden><svg viewBox="0 0 40 40" width="46" height="46"><path d="M10 6l22 14-22 14 6-14z" fill="#ffc34d" stroke="#23110c" stroke-width="2.500" stroke-linejoin="round"/></svg></div>

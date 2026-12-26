@@ -25,6 +25,7 @@ const STEPS = [
   { t:'Oyunu biten kasaya gelir. Nakit verirse para üstünü doğru hesapla, yanlışını unutmazlar.', d:'Bir müşterinin hesabını al', at:g => { const f = g.sim.front(); return f?.kind === 'out' ? P(f.x, 2.05, f.z) : null; }, ok:g => g.sim.S.stats.served > 0 },
   { t:'Son bir numara: yerdeki çöpü G ile kavra, kovaya nişan al, yine G ile fırlat. Uzaktan sokarsan bonusu büyük. Topum da köşede, onunla dene.', d:'G ile topu ya da çöpü kavra ve fırlat', at:g => { const o = g.salon?.it.get('top'); return o ? P(o.b.position.x, o.b.position.y + .4, o.b.position.z) : null; }, ok:(g, m) => m.toss },
   { t:'Bir de mahalleyi tanı. Ön kapıdan çık, karşı kaldırımda Yıldız Market var. Stok bitince oradan hemen alırsın. Yola bakmadan geçme!', d:'Sokağa çık, Yıldız Market’e gir', at:g => { if (!g.out) return P(0, 1.7, .5); const d = g.w.city.doors.find(x => x.k === 'market'); return P(d.x, 2, d.z); }, ok:g => g.sokak.vk === 'market' },
+  { t:'Bu dükkân sırf bilgisayarla kalmaz. Konsol köşesi, yarış simülatörü… hepsini kendi elinle kuracaksın. Dekor market sekmesine bak, sonra Yatırım’dan ilk istasyonunu planla. İşleri önce kendin yap ki işçin gelince iyisini seçesin.', d:'Panel, Dekor market', el:'#b-tab, #card [data-v="market"]', ok:g => g.ui.open === 'tab' && g.ui.tab === 'market' || g.sokak.vk === 'dekor' },
   { t:'Bundan sonrası sende evlat. Atölye bozuk bilgisayarla dolacak, rakip boş durmayacak. Kirayı akşama hazır et. Cebine harçlık koydum, hadi rastgele!', d:'', end:true, ok:(g, m) => m.t > 9 },
 ];
 export class Ogretici {

@@ -47,7 +47,7 @@ Object.assign(Sim.prototype, {
     const p = this.place(pid), W = this.S.ws; if (!p || p.broken !== 'hw' || W.jobs.some(j => j.own === pid)) return 'Zaten atölyede'; if (W.jobs.length >= this.jobCap() + 2) return 'Atölyede yer kalmadı'; const L = this.S.lvl, F = this.pick(E.FAULTS.filter(f => f.lvl <= Math.max(2, L) && f.id !== 'power')); const j = this.makeJob({ k:'ariza', who:`${this.pcs.indexOf(p) + 1} numaralı masa`, own:pid, tier:p.tier, f:F }); j.t = p.tier; j.pay = 0; j.due = 99999; this.addJob(j); p.broken = 'shop'; this.emit('layout'); this.emit('sfx', { s:'place' }); return null;
   },
   serviceCost(p) { return r10(260 + this.tierValue(p.tier) * .14); },
-  service(pid) { const p = this.place(pid); if (!p) return; const c = this.serviceCost(p); if (!this.pay(c, 'Dış servis')) return 'Para yetmiyor'; this.S.ws.jobs = this.S.ws.jobs.filter(j => j.own !== pid); this.repair(pid); return null; },
+  service(pid) { const p = this.place(pid); if (!p) return; const c = this.serviceCost(p); if (!this.pay(c, 'Dış servis')) return 'Para yetmiyor'; this.S.ws.jobs = this.S.ws.jobs.filter(j => j.own !== pid); this.repair(pid, 1); return null; },
 
   // ---------- montaj kuralları ----------
   job(id = this.S.ws.bench) { return this.S.ws.jobs.find(j => j.id === id); },
