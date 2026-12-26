@@ -1,5 +1,5 @@
 @echo off
-cd /d %~dp0
-start http://localhost:8123
-node sunucu.mjs
+title NEON VARDIYA
+cd /d "%~dp0"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0sunucu.ps1"
 pause
