@@ -136,7 +136,7 @@ export class Sim {
     for (const s of S.staff) { s.xp += 1 * (D.TRAITS[s.trait].learn || 1); if (s.xp >= s.skill * 4 && s.skill < 10) { s.xp = 0; s.skill++; s.wage = Math.round(s.wage * 1.1); this.note(`${s.name} tecrübe kazandı, artık ${s.skill} yıldız.`, 'good'); } }
     this.dayEnd2(); S.today.profit = S.money - S.today.start; S.today.repD = S.rep - S.today.rep; S.hist.push({ d:S.tday, e:S.today.earn, p:S.today.profit, r:Math.round(S.rep) }); if (S.hist.length > 60) S.hist.shift(); S.stats.days++;
     if (S.today.lost === 0 && S.today.served > 5) { S.today.perfect = true; this.addXp(40); }
-    S.custs = []; S.queue = []; S.boxes.forEach(b => this.unbox(b, true)); S.boxes = [];
+    S.custs = []; S.queue = []; S.boxes.forEach(b => b.here = true);
     S.neg = S.money < 0 ? S.neg + 1 : 0; this.emit('phase');
   }
   nextDay() { const S = this.S; if (S.neg >= 3) { S.money = 2500; S.loan = Math.max(S.loan, 5000); S.neg = 0; S.staff = []; this.note('Kasa üç gündür ekside. Amcan devreye girdi: borçlar kapandı, personel ayrıldı, ona 5.000 ₺ borçlusun.', 'bad'); } S.day++; S.tday++; this.dawn(); }
@@ -224,7 +224,7 @@ export class Sim {
   fixPower() { this.S.power = true; this.addXp(10); this.note('Elektrik geri geldi.', 'good'); this.emit('sfx', { s:'fixed' }); this.emit('light'); }
   fixNet() { this.S.net = true; this.addXp(10); this.note('Bağlantı geri geldi.', 'good'); this.emit('sfx', { s:'fixed' }); }
   itemCost(k) { return D.ITEMS[k].cost * this.mod('stock') * (1 - .07 * this.perk('pazar')) * (1 - .08 * this.fr('depo')); }
-  orderStock(list) { let t = 0; for (const [k, n] of list) t += Math.round(this.itemCost(k) * n); if (!t) return 'Boş liste'; if (!this.pay(t, 'Stok')) return 'Para yetmiyor'; const S = this.S; if (S.phase === 'open' || S.phase === 'closing') { S.boxes.push({ id:this.id(), list, at:S.min + 25, here:false }); this.note('Toptancı yola çıktı, yarım saate kapıda.'); } else for (const [k, n] of list) S.stock[k] = (S.stock[k] || 0) + n; this.tut('stock'); this.emit('sfx', { s:'ok' }); return null; }
+  orderStock(list) { let t = 0; for (const [k, n] of list) t += Math.round(this.itemCost(k) * n); if (!t) return 'Boş liste'; if (!this.pay(t, 'Stok')) return 'Para yetmiyor'; const S = this.S; if (S.phase === 'open' || S.phase === 'closing') { S.boxes.push({ id:this.id(), list, at:S.min + 25, here:false }); this.note('Toptancı yola çıktı, yarım saate kapıda.'); } else { S.boxes.push({ id:this.id(), list, at:0, here:true }); this.note('Koli kapıda. Al, dolaba ve rafa diz.'); this.emit('boxes'); } this.tut('stock'); this.emit('sfx', { s:'ok' }); return null; }
   unbox(b) { for (const [k, n] of b.list) this.S.stock[k] = (this.S.stock[k] || 0) + n; this.S.boxes = this.S.boxes.filter(x => x !== b); this.addXp(4); this.emit('sfx', { s:'place' }); this.emit('boxes'); }
 
   // ---------- hikâye, olay ----------
@@ -268,7 +268,7 @@ export class Sim {
   hoodOptions() { const S = this.S; if (S.hoodOpts?.i === S.hood.i) return S.hoodOpts.l; const l = []; const i = S.hood.i + 1; if (D.HOODS[i]) l.push({ ...D.HOODS[i], i }); while (l.length < 3) { const a = this.pick(D.HOOD_MODS), b = this.pick(D.HOOD_MODS.filter(x => x !== a)), m = { ...a.m }; for (const k in b.m) m[k] = m[k] ? m[k] * b.m[k] : b.m[k]; l.push({ ad:D.HOOD_NAMES.map(x => this.pick(x)).join(' '), desc:`${a.t}. ${b.t}.`, mods:m, tint:Math.floor(this.rnd() * 5), i }); } S.hoodOpts = { i:S.hood.i, l }; return l; }
   openBranch(k) {
     const S = this.S, h = this.hoodOptions()[k], last = S.hist.slice(-5), avg = last.reduce((a, x) => a + Math.max(0, x.p), 0) / Math.max(1, last.length); S.fp += this.fpGain(); S.branches.push({ ad:S.hood.ad, inc:Math.round(clamp(avg * .2, 200, 900 + 400 * S.hood.i)), d:S.day });
-    Object.assign(S, { hood:h, day:1, tday:S.tday + 1, rival:null, money:7500 + 4000 * this.fr('kasa'), rep:25 + 3 * this.fr('marka'), lvl:1 + this.fr('hafiza'), xp:0, sp:this.fr('hafiza') + this.perk('usta2'), perks:{}, upg:{}, staff:[], stock:{ cay:40, kola:15, cips:15 }, contracts:[], league:Math.max(0, S.league - 2), floor:'concrete', wall:'slate', hist:[], loan:0, neg:0, litter:[], boxes:[], tour:null, hoodOpts:null, reviews:[] });
+    Object.assign(S, { hood:h, day:1, tday:S.tday + 1, rival:null, money:7500 + 4000 * this.fr('kasa'), rep:25 + 3 * this.fr('marka'), lvl:1 + this.fr('hafiza'), xp:0, sp:this.fr('hafiza') + this.perk('usta2'), perks:{}, upg:{}, staff:[], stock:{ cayp:2, kola:15, cips:15 }, contracts:[], league:Math.max(0, S.league - 2), floor:'concrete', wall:'slate', hist:[], loan:0, neg:0, litter:[], boxes:[], tour:null, hoodOpts:null, reviews:[] });
     for (const g of S.games) g.req = Math.min(g.req, +(this.tech() + .8).toFixed(1)); S.ws.jobs = S.ws.jobs.filter(j => !j.own); this.ensure(); this.setupBranch(); this.dawn(); this.emit('room');
   }
   buyFran(k) { const S = this.S, f = D.FRAN[k]; if (S.fp < f.cost || this.fr(k) >= f.max) return false; S.fp -= f.cost; S.fran[k] = this.fr(k) + 1; return true; }

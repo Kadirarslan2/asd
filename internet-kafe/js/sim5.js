@@ -24,7 +24,7 @@ Object.assign(P, {
   kilit(x) { return !this.acik(x.nd) ? `Ağaçta: ${AGAC[x.nd].ad}` : this.S.lvl < (x.lvl || 1) ? `${x.lvl}. seviye` : null; },
   // ---------- menü ve talep ----------
   urunAcik(k) { return this.acik(D.ITEMS[k].nd); },
-  menude() { const S = this.S, m = S.places.some(p => p.k === 'mutfak'); return Object.keys(D.ITEMS).filter(k => this.urunAcik(k) && !S.kapali?.[k] && (D.ITEMS[k].src !== 'mutfak' || m)); },
+  menude() { const S = this.S, m = S.places.some(p => p.k === 'mutfak'); return Object.keys(D.ITEMS).filter(k => this.urunAcik(k) && !S.kapali?.[k] && D.ITEMS[k].src !== 'ham' && (D.ITEMS[k].src !== 'mutfak' || m)); },
   fiyat(k) { return Math.max(1, Math.round(D.ITEMS[k].price * this.foodMul(k))); },
   talep(r, tip) { r *= DUYAR[tip] || 1; return r <= 1 ? 1 + (1 - r) * 1.6 : Math.exp(-2.1 * (r - 1) - 1.4 * (r - 1) ** 2); },
   ilgi(k) { const S = this.S, i = D.ITEMS[k], W = D.WEATHER[S.weather], sic = W.t >= 26 ? 1 : W.t <= 12 ? -1 : 0, m = S.min; let w = i.ilgi; if (i.tip === 'soguk') w *= 1 + sic * .45; if (i.tip === 'sicak') w *= 1 - sic * .5; if (i.tip === 'ye' && i.tok > 30) w *= m > 720 && m < 870 || m > 1080 && m < 1230 ? 1.7 : .8; if (k === 'enerji' && m > 1200) w *= 1.8; return w; },
@@ -39,7 +39,7 @@ Object.assign(P, {
   bos(d) { return Math.max(0, this.kap(d) - this.dolu2(d)); },
   sigar(L) { const n = {}; for (const [k, q] of L) n[D.ITEMS[k].dep] = (n[D.ITEMS[k].dep] || 0) + q; for (const d in n) if (n[d] > this.bos(d)) return `${DEPO[d].ad} dolu: ${this.bos(d)} porsiyonluk yer var`; return null; },
   eksik() { // önerilen alışveriş: satışa göre, yere sığacak kadar
-    const S = this.S, n = this.seats.length, out = {}; for (const k of this.menude()) { const i = D.ITEMS[k], h = Math.ceil((5 + n * 1.1) * Math.min(2, .5 + i.ilgi * .4) * cl(this.talep(S.food[k] || 1), .15, 1.6)), q = h - (S.stock[k] || 0); if (q > 0) (out[i.dep] ||= []).push([k, q]); } const L = [];
+    const S = this.S, n = this.seats.length, out = {}; for (const k of this.menude()) { if (k === 'cay') continue; const i = D.ITEMS[k], h = Math.ceil((5 + n * 1.1) * Math.min(2, .5 + i.ilgi * .4) * cl(this.talep(S.food[k] || 1), .15, 1.6)), q = h - (S.stock[k] || 0); if (q > 0) (out[i.dep] ||= []).push([k, q]); } const L = [];
     for (const d in out) { const t = out[d].reduce((a, x) => a + x[1], 0), f = Math.min(1, this.bos(d) / t); for (const [k, q] of out[d]) if (Math.floor(q * f) > 0) L.push([k, Math.floor(q * f)]); } return L;
   },
   // ---------- mutfak ----------

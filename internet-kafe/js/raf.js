@@ -1,0 +1,55 @@
+// Raflar ve dolaplar: stokta ne varsa, kaç taneyse, rafta tam o kadar görünür. Dolap kapakları ve çay ocağı da burada.
+import * as T from 'three';
+import * as D from './data.js';
+import { Kit, M } from './props.js';
+import { rafKit } from './etiket.js';
+import { DEPO } from './data5.js';
+import { DEM } from './data6.js';
+import * as A from './audio.js';
+const X = 5.68, F = -3.28, V = (x, y, z) => new T.Vector3(x, y, z), PI = Math.PI;
+const buhar = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 1, 32, 32, 31); q.addColorStop(0, 'rgba(255,255,255,.6)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); };
+export class Raf {
+  constructor(g) { this.g = g; this.o = new T.Group(); this.yer = { soguk:[], kuru:[] }; this.kp = []; this.t = 0; this.sec = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(.105, .2, .105)), new T.LineBasicMaterial({ color:0xffb02e, transparent:true, opacity:.95, depthTest:false })); this.sec.renderOrder = 9; this.sec.visible = false; g.w.scene.add(this.sec); this.ocak(); }
+  goz(d) { // gözlerin dünyadaki yeri, kap() sırasıyla
+    const L = [], S = this.g.sim.S; if (d === 'soguk') for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++) for (let q = 0; q < 2; q++) L.push([X - .17 + q * .13, .168 + r * .32, F - .318 + c * .106, -PI / 2]); else for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) for (let q = 0; q < 2; q++) L.push([X + .05 + q * .13, 1.311 + r * .3, -2.35 - .4 + c * .1145, -PI / 2]);
+    const k = DEPO[d].k; for (const p of S.places) if (p.k === k) { const a = p.r * PI / 2, C = Math.cos(a), N = Math.sin(a), ek = (x, y, z) => L.push([p.x + x * C + z * N, y, p.z - x * N + z * C, a]); if (k === 'dolap') for (let r = 0; r < 5; r++) for (let c = 0; c < 8; c++) for (let q = 0; q < 2; q++) ek(-.51 + c * .1457, .241 + r * .325, .24 - q * .14); else for (let r = 0; r < 5; r++) for (let c = 0; c < 8; c++) for (let q = 0; q < 3; q++) ek(-.54 + c * .1543, .122 + r * .42, .16 - q * .15); }
+    return L;
+  }
+  imza() { const S = this.g.sim.S; let a = S.places.length + ''; for (const k in S.stock) if (S.stock[k]) a += k + S.stock[k]; for (const p of S.places) if (p.k === 'dolap' || p.k === 'kiler') a += p.x + ',' + p.z + ',' + p.r; return a; }
+  ciz() {
+    const s = this.g.sim, m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), bir = V(1, 1, 1), L = {}; this.o.traverse(x => x.isInstancedMesh && x.dispose()); this.o.removeFromParent(); this.o = new T.Group(); this.g.w.room.add(this.o);
+    for (const d of ['soguk', 'kuru']) { const R = s.rafla(d), Y = this.yer[d] = this.goz(d); R.forEach((k, i) => { if (k && Y[i]) (L[k] ||= []).push([...Y[i], i]); }); }
+    for (const k in L) { const P = rafKit(k).parts(); for (const a in P) { const im = new T.InstancedMesh(P[a], M[a], L[k].length); L[k].forEach(([x, y, z, r, i], n) => im.setMatrixAt(n, m.compose(V(x, y, z), q.setFromEuler(e.set(0, r + Math.sin(i * 7.3) * .09, 0)), bir))); im.receiveShadow = true; im.castShadow = false; im.frustumCulled = false; this.o.add(im); } }
+    this.kapak();
+  }
+  kapak() { // camlı kapaklar menteşesinden açılır
+    M.camD ||= Object.assign(M.clear.clone(), { opacity:.055, envMapIntensity:.7 });
+    const S = this.g.sim.S, z = S.places.filter(p => p.k === 'dolap').map(p => [p.id, p.x, p.z, p.r].join()).join('|'); if (z === this.kz && this.kp[0]?.g.parent) return; this.kz = z; const es = this.kp; this.kp = []; es.forEach(k => k.g.removeFromParent());
+    const yap = (w, h, y, yon) => { const k = new Kit(), f = .026; k.box('clear', w - .02, h, .01, yon * w / 2, y, 0, 0); for (const t of [0, 1]) k.box('darksteel', f, h + .03, .026, yon * (t ? w - f / 2 : f / 2), y, 0, .003).box('darksteel', w, f, .026, yon * w / 2, y + (t ? 1 : -1) * h / 2, 0, .003); k.box('chrome', .018, .46, .02, yon * (w - .045), y + .08, .035, .008); return k.group(); };
+    const ekle = (x, z, r, w, h, y, yon) => { const g = new T.Group(), p = new T.Group(); p.position.set(x, 0, z); p.rotation.y = r; g.add(yap(w, h, y, yon)); p.add(g); this.g.w.room.add(p); this.kp.push({ g:p, k:g, yon, a:0, c:V(x, 1, z), r }); };
+    ekle(X - .315, F - .39, -PI / 2, .78, 1.64, .96, 1); for (const p of S.places) if (p.k === 'dolap') for (const s of [-1, 1]) { const a = p.r * PI / 2, lx = s * .61, lz = .372; ekle(p.x + lx * Math.cos(a) + lz * Math.sin(a), p.z - lx * Math.sin(a) + lz * Math.cos(a), a, .605, 1.6, 1.04, -s); }
+  }
+  // ---------- nişan ----------
+  enYakin(d, f) { const c = this.g.w.cam, p = c.position, v = V(0, 0, 0), y = V(0, 0, 0); c.getWorldDirection(v); let b = -1, bs = .16; const Y = this.yer[d], R = this.g.sim.S.raf?.[d] || []; for (let i = 0; i < Y.length; i++) { if (!f(R[i], i)) continue; y.set(Y[i][0] - p.x, Y[i][1] + .08 - p.y, Y[i][2] - p.z); const l = y.length(); if (l > 2.3) continue; const a = Math.acos(Math.min(1, y.dot(v) / l)) + l * .02; if (a < bs) { bs = a; b = i; } } return b; }
+  targets(add) {
+    const g = this.g, s = g.sim, S = s.S; this.hd = null; if (g.alet) return; const koy = (d, i, l, act, o) => { const y = this.yer[d][i]; add(y[0], y[1] + .08, y[2], l, act, { r:2.4, ...o }); this.hd ||= { d, i, id:o.id }; };
+    for (const d of ['soguk', 'kuru']) {
+      const k = s.yukVar(d); if (k) { const i = this.enYakin(d, r => !r); if (i >= 0) koy(d, i, `${D.ITEMS[k].ad} diz (${s.yukN()} kaldı)`, () => { const e = s.yukKoy(d, i); if (e) g.ui.toast(e, 'bad'); }, { hold:.14, pr:3.2, id:'raf+' }); continue; } if (S.yuk) continue;
+      if (S.elde) { if (S.elde.v === 1 && D.ITEMS[S.elde.k].dep === d) { const i = this.enYakin(d, r => !r); if (i >= 0) koy(d, i, 'Rafa geri koy', () => s.geriKoy(d, i), { pr:1.6, id:'raf-' }); } continue; }
+      const i = this.enYakin(d, r => !!r); if (i < 0 || S.hands.length) continue; const q = S.raf[d][i], I = D.ITEMS[q], ham = I.src === 'mutfak' ? 'mutfakta pişer' : I.src === 'grill' ? 'tost makinesinde hazırlanır' : I.src === 'ham' ? 'çay ocağında demlenir' : I.src === 'tea' ? 'çay ocağında hazırlanır' : null, n = S.stock[q];
+      koy(d, i, ham ? `${I.ad}, ${n} tane: ${ham}` : `${I.ad} al (${n} tane var)`, () => { if (ham) return g.ui.toast(`${I.ad}: ${ham}.`); const e = s.al(q, i); if (e) g.ui.toast(e, 'bad'); }, { pr:s.halim() ? 1.4 : .5, id:'raf' + d });
+    }
+  }
+  // ---------- çay ocağı ----------
+  ocak() { const t = this.bt = buhar(); this.dl = [0, 1].map(i => { const z = -.8 - i * .3, g = new T.Group(); g.position.set(X - .02, 1.37, z); const al = new T.Mesh(new T.TorusGeometry(.043, .006, 6, 26), new T.MeshBasicMaterial({ color:0x4aa8ff, transparent:true, opacity:.9 })); al.rotation.x = PI / 2; al.position.y = -.002; const S = [0, 1, 2, 3].map(j => { const s = new T.Sprite(new T.SpriteMaterial({ map:t, transparent:true, depthWrite:false, opacity:0 })); g.add(s); return s; }); const c = document.createElement('canvas'); c.width = c.height = 128; const ct = new T.CanvasTexture(c), hl = new T.Sprite(new T.SpriteMaterial({ map:ct, transparent:true, depthTest:false })); hl.scale.setScalar(.13); hl.position.set(-.05, .29, 0); hl.renderOrder = 8; g.add(al, hl); this.g.w.scene.add(g); return { g, al, S, hl, c, ct, son:'' }; }); }
+  halka(q, p, S) { const v = q.s === 1 || q.s === 3 ? q.t : q.s === 2 ? 1 : q.s === 4 ? q.n / Math.max(q.n, this.g.sim.demN()) : 0, k = q.s + '|' + Math.round(v * 40) + '|' + q.n + (q.a > DEM.bayat); if (k === p.son) return; p.son = k; const g = p.c.getContext('2d'); g.clearRect(0, 0, 128, 128); g.fillStyle = '#ffffffee'; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.fill(); g.lineWidth = 13; g.strokeStyle = '#d9dbe0'; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.stroke(); g.strokeStyle = q.s === 1 ? '#2f8fef' : q.s === 2 ? '#ef5a24' : q.s === 3 ? '#c2571a' : q.a > DEM.bayat ? '#8a8f98' : '#1f9a55'; g.beginPath(); g.arc(64, 64, 50, -PI / 2, -PI / 2 + v * PI * 2); g.stroke(); g.fillStyle = '#20232c'; g.font = '800 40px "Barlow Condensed","Arial Narrow",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q.s === 4 ? q.n : q.s === 2 ? '!' : Math.round(v * 100) + '%', 64, 67); p.ct.needsUpdate = true; }
+  cayHedef(add) {
+    const g = this.g, s = g.sim, S = s.S, hs = s.handSpeed(); if (g.alet || S.yuk || S.hands.length) return; const say = e => e && g.ui.toast(e, 'bad'); S.dem.forEach((q, i) => { const z = -.8 - i * .3, id = 'dem' + i; if (!q.s) add(X - .1, 1.45, z, S.stock.cayp > 0 ? 'Demliğe su koy, ocağı yak' : 'Demlik boş: önce çay paketi al', () => S.stock.cayp > 0 ? say(s.suKoy(i)) : say('Çay paketi yok. Yıldız Market’ten al'), { hold:.7 * hs, pr:S.stock.cay ? .8 : 1.7, r:2.1, id }); else if (q.s === 1) add(X - .1, 1.45, z, `Su kaynıyor, %${Math.round(q.t * 100)}`, () => {}, { pr:.4, r:2.1, id }); else if (q.s === 2) add(X - .1, 1.45, z, `Su kaynadı: çayı at (${S.stock.cayp || 0} paket var)`, () => say(s.cayAt(i)), { hold:.8 * hs, pr:3, r:2.1, id }); else if (q.s === 3) add(X - .1, 1.45, z, `Çay demleniyor, %${Math.round(q.t * 100)}`, () => {}, { pr:.4, r:2.1, id }); else if (q.a > DEM.bayat) add(X - .1, 1.45, z, `Çay bayatladı (${q.n} bardak): dök`, () => s.demDok(i), { hold:.8 * hs, pr:1.5, r:2.1, id }); else if (!S.elde) add(X - .1, 1.45, z, `Kendine çay doldur (${q.n} bardak var)`, () => say(s.al('cay')), { hold:.4 * hs, pr:.6, r:2.1, id }); });
+  }
+  update(dt) {
+    const g = this.g, S = g.sim.S; if (!S) return; this.t += dt; const im = this.imza(); if (im !== this.im || this.o.parent !== g.w.room) { this.im = im; this.ciz(); }
+    const h = this.hd, y = h && g.tg?.id === h.id && this.yer[h.d][h.i]; this.sec.visible = !!y && !g.ui?.open && g.mode === 'play'; if (y) { this.sec.position.set(y[0], y[1] + .1, y[2]); this.sec.rotation.y = y[3]; this.sec.material.opacity = .65 + Math.sin(this.t * 7) * .3; }
+    const c = g.w.cam, v = V(0, 0, 0); c.getWorldDirection(v); for (const k of this.kp) { const dx = k.c.x - c.position.x, dz = k.c.z - c.position.z, l = Math.hypot(dx, dz), on = g.mode === 'play' && !g.inWs && l < 1.75 && (dx * v.x + dz * v.z) / (l || 1) / Math.max(.2, Math.hypot(v.x, v.z)) > .62 && (g.tg?.id?.startsWith('raf') && this.hd?.d === 'soguk' || g.tg?.id === 'fridge' && g.hold > 0); if (on && !k.on && k === this.kp.find(q => q.on || on)) A.sfx('dolap'); k.on = on; k.a += ((on ? 1 : 0) - k.a) * Math.min(1, dt * 7); k.k.rotation.y = -k.yon * k.a * 1.75; }
+    this.dl.forEach((p, i) => { const q = S.dem?.[i]; p.g.visible = !!q && !g.inWs && g.mode !== 'title'; if (!q) return; const yan = q.s === 1 || q.s === 3; p.al.visible = q.s > 0; p.al.scale.setScalar(yan ? 1 + Math.sin(this.t * 21 + i) * .04 : .75); p.hl.visible = q.s > 0; this.halka(q, p, S); const gu = q.s === 1 ? q.t * .5 : q.s === 2 ? 1 : q.s === 3 ? .55 : q.s === 4 ? .22 : 0; p.S.forEach((s, j) => { const f = (this.t * .42 + j / 4) % 1; s.position.set(-.19 - f * .03 + Math.sin(f * 6 + j) * .02, .16 + f * .34, Math.sin(this.t + j * 2) * .02); s.scale.setScalar(.05 + f * .17); s.material.opacity = Math.sin(f * PI) * gu * .5; }); });
+  }
+}
