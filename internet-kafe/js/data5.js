@@ -1,0 +1,87 @@
+// Menü, soğuk zincir, mutfak ve gelişim ağacı. Veri dosyası: burada kural yok, yalnız tanım var.
+import * as D from './data.js';
+import { KOL } from './data4.js';
+
+// ---------- menü ----------
+// nd: ağaçta açan dal, dep: deposu, ilgi: ne kadar istenir, tok / sivi: sen yersen ne kazanırsın, taze: gece bayatlar
+const I = (ad, src, cost, price, make, nd, dep, tip, ilgi, tok, sivi, o) => ({ ad, src, cost, price, make, nd, dep, tip, ilgi, tok, sivi, lvl:1, ...o });
+Object.assign(D.ITEMS, {
+  cay:I('Çay', 'tea', 4, 15, .9, 'kok', 'kuru', 'sicak', 3, 0, 16), su:I('Su', 'fridge', 3, 12, .3, 'kok', 'soguk', 'soguk', 1.5, 0, 38, { mk:'PINAR+' }), cips:I('Cips', 'shelf', 14, 35, .35, 'kok', 'kuru', 'ye', 1.5, 14, -6, { mk:'ÇITIR' }),
+  kola:I('Kola', 'fridge', 16, 40, .35, 'mesrubat', 'soguk', 'soguk', 2.4, 4, 24, { mk:'KOLO' }), ayran:I('Ayran', 'fridge', 10, 28, .35, 'mesrubat', 'soguk', 'soguk', 1.4, 8, 24),
+  kek:I('Kek', 'shelf', 12, 32, .35, 'atistir', 'kuru', 'ye', 1.2, 18, -4), cikol:I('Çikolata', 'shelf', 15, 38, .35, 'atistir', 'kuru', 'ye', 1.4, 15, -4, { mk:'SNİKO' }), kuruy:I('Karışık kuruyemiş', 'shelf', 22, 55, .4, 'atistir', 'kuru', 'ye', 1, 20, -8),
+  tost:I('Kaşarlı tost', 'grill', 26, 75, 2.4, 'tost', 'soguk', 'ye', 1.7, 38, -2, { taze:1 }), sosisli:I('Sosisli sandviç', 'grill', 24, 70, 2, 'tost', 'soguk', 'ye', 1.6, 36, -4, { taze:1 }),
+  kahve:I('Kahve', 'tea', 15, 55, 1.4, 'kahve', 'kuru', 'sicak', 1.7, 0, 12), sahlep:I('Sahlep', 'tea', 14, 50, 1.5, 'kahve', 'kuru', 'sicak', 1, 8, 12),
+  soda:I('Limonlu soda', 'fridge', 9, 30, .35, 'serin', 'soguk', 'soguk', 1.1, 0, 26), limonata:I('Ev limonatası', 'fridge', 13, 48, .6, 'serin', 'soguk', 'soguk', 1.4, 2, 32, { taze:1 }), buzlu:I('Buzlu çay', 'fridge', 14, 42, .4, 'serin', 'soguk', 'soguk', 1.3, 2, 28), meyve:I('Portakal suyu', 'fridge', 18, 58, .6, 'serin', 'soguk', 'soguk', 1, 5, 30, { taze:1 }),
+  burger:I('Hamburger', 'mutfak', 48, 145, 7, 'mutfak', 'soguk', 'ye', 2.6, 58, -6, { taze:1 }), patates:I('Patates kızartması', 'mutfak', 20, 70, 5, 'mutfak', 'soguk', 'ye', 2.4, 34, -10, { taze:1 }),
+  enerji:I('Enerji içeceği', 'fridge', 26, 72, .35, 'enerji', 'soguk', 'soguk', 1.9, 0, 18, { mk:'VOLTKAN', hiz:1 }),
+  cburger:I('Çift katlı çizburger', 'mutfak', 74, 215, 9, 'izgara', 'soguk', 'ye', 1.8, 80, -10, { taze:1 }), nugget:I('Çıtır tavuk', 'mutfak', 34, 105, 6, 'izgara', 'soguk', 'ye', 1.8, 42, -8, { taze:1 }),
+  pizza:I('Karışık pizza', 'mutfak', 82, 240, 11, 'firin', 'soguk', 'ye', 2, 78, -10, { taze:1 }), durum:I('Tavuk dürüm', 'mutfak', 44, 130, 6, 'firin', 'soguk', 'ye', 1.8, 55, -6, { taze:1 }),
+  waffle:I('Çilekli waffle', 'grill', 38, 130, 3, 'tatli', 'soguk', 'ye', 1.3, 40, -6, { taze:1 }), milkshake:I('Çilekli milkshake', 'fridge', 28, 95, 1.2, 'tatli', 'soguk', 'soguk', 1.4, 16, 22, { taze:1 }),
+});
+D.SRC_NAMES.mutfak = 'Mutfak tezgâhı'; D.SRC_NAMES.fridge = 'Buzdolabı';
+export const DEPO = { soguk:{ ad:'Soğuk dolap', b:70, ek:80, k:'dolap' }, kuru:{ ad:'Kuru depo', b:110, ek:110, k:'kiler' } };
+// müşteri tipine göre fiyat duyarlılığı: küçük olan daha az umursar
+export const DUYAR = { ogrenci:1.14, emekli:1.1, beyaz:.84, espor:.92, gececi:.95 };
+const R = p => p.map(r => ({ x0:r[0], x1:r[1], z0:r[2], z1:r[3] }));
+Object.assign(D.PLACE, {
+  mutfak:{ ad:'Mutfak tezgâhı', w:2, d0:-.42, d1:.95, cost:4600, lvl:1, nd:'mutfak', yk:1, comfort:1, desc:'Izgara, fritöz ve davlumbaz. Hamburger, patates ve pizzayı burada pişirirsin' },
+  dolap:{ ad:'Vitrin buzdolabı', w:1.3, d0:-.38, d1:.38, cost:3400, lvl:1, nd:'sogukz', yk:1, desc:'Soğuk depoya 80 porsiyonluk yer açar. Doldukça rafları görünür' },
+  kiler:{ ad:'Kiler rafı', w:1.3, d0:-.25, d1:.25, cost:1600, lvl:1, nd:'atistir', yk:1, desc:'Kuru depoya 110 porsiyonluk yer açar' },
+});
+D.PLACE.ps.nd = 'konsol'; D.PLACE.rig.nd = 'pist'; D.PLACE.ps.lvl = D.PLACE.rig.lvl = 1;
+
+// ---------- aşçı ----------
+D.ROLES.asci = { ad:'Aşçı', wage:360, lvl:4, desc:'Mutfak siparişlerini pişirip tabağa koyar. Garson ya da sen alıp götürürsünüz' };
+D.STAFF_LOOKS.asci = ['Male_Adult_14', 'Female_Adult_12', 'Male_Adult_02'];
+KOL.asci = { k:'mutfak', n:8, t:'mutfakta yemek pişir', ic:'ocak' };
+
+// ---------- gelişim ağacı ----------
+export const DAL = { mutfak:{ ad:'Mutfak ve büfe', c:'#e8622c' }, atolye:{ ad:'Atölye', c:'#2c6fd8' }, salon:{ ad:'Salon', c:'#8a4be0' }, ekip:{ ad:'Ekip', c:'#1f9a63' }, ben:{ ad:'Kendin', c:'#d32f6a' } };
+const N = (dal, ad, x, y, on, lvl, sp, para, d, o) => ({ dal, ad, x, y, on, lvl, sp, para, d, ...o }), Q = (dal, k, x, y, on, lvl) => ({ dal, p:k, ad:D.PERKS[k].ad, x, y, on, lvl, sp:1, para:0, d:D.PERKS[k].desc });
+export const AGAC = {
+  kok:{ dal:null, ad:'Dükkân', x:0, y:0, on:[], lvl:1, sp:0, para:0, d:'Her şey üç masa, bir demlik ve bir dolap suyla başladı.', im:'u_cay' },
+  // mutfak ve büfe: yukarı
+  mesrubat:N('mutfak', 'Soğuk içecekler', -1, -1.1, ['kok'], 1, 1, 0, 'Buzdolabına kola ve ayran girer', { im:'u_kola' }),
+  atistir:N('mutfak', 'Atıştırmalık rafı', 0, -1.45, ['kok'], 2, 1, 0, 'Kek, çikolata ve kuruyemiş satarsın. Kiler rafı kurulabilir', { im:'u_cikol' }),
+  tost:N('mutfak', 'Tost makinesi', 1, -1.1, ['kok'], 2, 1, 400, 'Kaşarlı tost ve sosisli sandviç', { im:'u_tost' }),
+  serin:N('mutfak', 'Ev yapımı serinler', -2.2, -1.75, ['mesrubat'], 4, 1, 300, 'Limonata, soda, buzlu çay, portakal suyu', { im:'u_limonata' }),
+  sogukz:N('mutfak', 'Soğuk zincir', -1.05, -2.3, ['mesrubat'], 3, 1, 0, 'Vitrin buzdolabı kurulabilir, taze ürünler yarı yarıya az bayatlar', { im:'u_ayran' }),
+  enerji:N('mutfak', 'Enerji içeceği', -2.25, -2.95, ['serin'], 5, 1, 600, 'VOLTKAN Enerji. Gece oyuncuları buna bayılır', { im:'u_enerji' }),
+  kahve:N('mutfak', 'Kahve köşesi', .05, -2.75, ['atistir'], 3, 1, 500, 'Kahve ve sahlep. Soğuk günlerde çok satar', { im:'u_kahve' }),
+  tatli:N('mutfak', 'Tatlı tezgâhı', -.55, -3.85, ['kahve'], 6, 2, 1800, 'Çilekli waffle ve milkshake', { im:'u_waffle' }),
+  mutfak:N('mutfak', 'Mutfak', 1.7, -2.15, ['tost'], 4, 2, 1500, 'Mutfak tezgâhı kurulabilir. Hamburger ve patates kızartması', { im:'u_burger' }),
+  izgara:N('mutfak', 'Izgara ustalığı', .8, -3.35, ['mutfak'], 6, 2, 2200, 'Çift katlı çizburger ve çıtır tavuk', { im:'u_cburger' }),
+  firin:N('mutfak', 'Taş fırın', 1.9, -3.4, ['mutfak'], 7, 2, 4000, 'Karışık pizza ve tavuk dürüm', { im:'u_pizza' }),
+  kombo:N('mutfak', 'Menü yap', 2.85, -2.7, ['mutfak'], 5, 1, 0, 'Yemek alan müşteri çoğu zaman yanına içecek de ister', { im:'u_patates' }),
+  qr:N('mutfak', 'Masada karekod menü', 2.95, -3.9, ['kombo'], 8, 2, 3000, 'Müşteriler %25 daha sık sipariş verir', { ic:'qr' }), pazar:Q('mutfak', 'pazar', .95, -4.5, ['izgara'], 5),
+  // atölye: sağ
+  atolye:N('atolye', 'Atölye', 2.2, -.35, ['kok'], 2, 1, 750, 'Arka odanın kilidi açılır. Bozuk bilgisayarlar gelmeye başlar, Hasan Usta ilk dersi verir', { ic:'tor' }),
+  donanim:N('atolye', 'Yükseltme işleri', 3.5, -1.1, ['atolye'], 3, 1, 0, 'Müşteriler kasasını yükseltmen için de bırakır', { ic:'cip' }),
+  toplama:N('atolye', 'Sıfırdan toplama', 4.75, -1.4, ['donanim'], 5, 2, 0, 'Boş kasaya parça parça bilgisayar toplama siparişleri', { ic:'kasa' }),
+  ikinciel:N('atolye', 'İkinci el pazarı', 3.55, .1, ['atolye'], 4, 1, 0, 'Ucuza arızalı bilgisayar alır, onarıp satarsın', { ic:'el2' }),
+  usta:Q('atolye', 'usta', 4.8, -.25, ['donanim', 'ikinciel'], 3), hurda:Q('atolye', 'hurda', 4.7, .85, ['ikinciel'], 4),
+  // salon: sağ alt
+  konsol:N('salon', 'Konsol köşesi', 1.6, 1.05, ['kok'], 3, 1, 0, 'Konsol, televizyon ve koltuk seçip kendi köşeni kurarsın', { ic:'kol' }),
+  pist:N('salon', 'Yarış simülatörü', 2.95, 1.6, ['konsol'], 5, 2, 0, 'Şasi, direksiyon, pedal ve geniş ekran: pist açılır', { ic:'dir' }),
+  sabir:Q('salon', 'sabir', 1.55, 2.3, ['konsol'], 2), reklam:Q('salon', 'reklam', 2.75, 2.8, ['sabir'], 3), enerjit:Q('salon', 'enerji', 4.1, 2.35, ['pist'], 4),
+  // ekip: sol alt
+  ekip:N('ekip', 'İşveren', -1.55, 1.05, ['kok'], 2, 1, 0, 'İşçi alabilirsin. Bir işi önce kendin yapınca o kolun adayları gelir', { ic:'ekip' }),
+  egitim:N('ekip', 'Eğitim', -2.95, 1.5, ['ekip'], 4, 1, 0, 'İşçilerini eğitime gönderip yıldızlarını artırırsın', { ic:'egit' }),
+  kadro:N('ekip', 'Geniş kadro', -2.75, 2.75, ['lider'], 8, 2, 2500, 'Kadroya iki kişilik yer daha', { ic:'ekip' }), lider:Q('ekip', 'lider', -1.5, 2.3, ['ekip'], 3),
+  // kendin: sol
+  termos:N('ben', 'Termos', -2.2, -.35, ['kok'], 1, 1, 0, 'Yarı yavaş susarsın', { ic:'damla' }),
+  kahvalti:N('ben', 'Sağlam kahvaltı', -3.55, -.95, ['termos'], 2, 1, 0, 'Yarı yavaş acıkırsın, güne tok başlarsın', { ic:'catal' }),
+  tasima:N('ben', 'Garson bileği', -3.5, .25, ['termos'], 3, 1, 0, 'Bir sipariş daha taşırsın', { ic:'tepsi' }),
+  hizli:Q('ben', 'hizli', -4.75, -.45, ['kahvalti', 'tasima'], 2), esnaf:Q('ben', 'esnaf', -4.7, .75, ['tasima'], 2),
+  usta2:Q('ben', 'usta2', 0, 1.75, ['kok'], 5),
+};
+// ağaçta sıradaki öneri: yeni başlayan hangi sırayla açsın
+export const ONERI = ['mesrubat', 'atolye', 'tost', 'ekip', 'termos', 'atistir', 'konsol', 'kahve', 'sogukz', 'mutfak', 'donanim', 'serin', 'kombo', 'pist', 'enerji'];
+
+// ---------- doku paketleri ----------
+Object.assign(D.FLOORS, { balik:{ ad:'Balıksırtı meşe', cost:5200, c:6, t:'balik', m:2.1 }, cini:{ ad:'Altıgen çini', cost:6400, c:7, t:'cini', m:1.7 }, dama:{ ad:'Mermer dama', cost:9800, c:9, t:'dama', m:2 }, hali:{ ad:'Arena halısı', cost:8600, c:10, t:'hali', m:2.4 } });
+Object.assign(D.WALLS, { ahsap:{ ad:'Ceviz lambri', cost:6800, c:7, col:0x8a7a6a, back:'ahsap', t:'ahsap', m:1.5 }, metro:{ ad:'Metro fayansı', cost:5600, c:6, col:0xe4e4df, back:'metro', t:'metro', m:1.35 }, ham:{ ad:'Brüt beton', cost:7400, c:8, col:0x8e8d8b, back:'ham', t:'ham', m:2.4 }, akustik:{ ad:'Akustik petek', cost:11200, c:11, col:0x2a2d36, back:'akustik', t:'akustik', m:2.2 } });
+export const PAKET = {
+  loft:{ ad:'Loft', d:'Brüt beton duvar, balıksırtı meşe zemin, sıcak ışık', floor:'balik', wall:'ham', led:'white' }, arena:{ ad:'Arena', d:'Akustik petek duvar, neon desenli halı, turuncu ışık', floor:'hali', wall:'akustik', led:'orange' },
+  diner:{ ad:'Amerikan büfe', d:'Metro fayansı, mermer dama zemin, fuşya ışık', floor:'dama', wall:'metro', led:'pink' }, kulup:{ ad:'Gece kulübü', d:'Ceviz lambri, siyah epoksi zemin, mor ışık', floor:'dark', wall:'ahsap', led:'violet' }, bahce:{ ad:'Avlu', d:'Metro fayansı, altıgen çini, yeşil ışık', floor:'cini', wall:'metro', led:'green' },
+};

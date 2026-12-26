@@ -198,6 +198,6 @@ export const REVIEWS = {
 export const CONTRACTS = [
   { k:'serve', t:'{n} müşteriyi uğurla', n:[8,3] }, { k:'food', t:'Yiyecek içecekten {n} ₺ kazan', n:[250,180], money:1 }, { k:'five', t:'{n} tane beş yıldız al', n:[4,2] }, { k:'clean', t:'{n} çöp topla ya da masa sil', n:[8,3] },
   { k:'repair', t:'{n} bilgisayar onar', n:[2,.6] }, { k:'earn', t:'Toplam {n} ₺ gelir yap', n:[1500,900], money:1 }, { k:'order', t:'{n} sipariş yetiştir', n:[6,2.5] }, { k:'catch', t:'{n} kaçağı yakala', n:[1,.3], lvl:3 },
-  { k:'genre', t:'{n} {genre} oyuncusu ağırla', n:[4,1.6] }, { k:'type', t:'{n} {type} ağırla', n:[3,1] }, { k:'story', t:'{n} müşteriyle dertleş', n:[1,.2] }, { k:'job', t:'Atölyeden {n} iş teslim et', n:[1,.35] }, { k:'fit', t:'{n} kişiyi donanımı yeten masaya oturt', n:[8,3] }, { k:'exact', t:'Para üstünü {n} kez doğru ver', n:[4,1] },
+  { k:'genre', t:'{n} {genre} oyuncusu ağırla', n:[4,1.6] }, { k:'type', t:'{n} {type} ağırla', n:[3,1] }, { k:'story', t:'{n} müşteriyle dertleş', n:[1,.2] }, { k:'job', nd:'atolye', t:'Atölyeden {n} iş teslim et', n:[1,.35] }, { k:'fit', t:'{n} kişiyi donanımı yeten masaya oturt', n:[8,3] }, { k:'exact', t:'Para üstünü {n} kez doğru ver', n:[4,1] },
 ];
 export const LEAGUES = ['Mahalle Kupası','İlçe Kupası','Şehir Ligi','Bölge Ligi','Ulusal Lig','Avrupa Serisi','Dünya Finali'];

@@ -142,7 +142,7 @@ Object.assign(Sim.prototype, {
     for (const j of [...W.jobs]) if (S.tday > j.due + 2) { this.note(`${j.who} beklemekten vazgeçti, bilgisayarını geri aldı.`, 'bad'); this.dropJob(j.id); }
     if (!first && this.chance(.62)) { const l = E.MAILS.filter(m => !O.mails.slice(0, 5).some(x => x.k === m.id)), m = this.pick(l); this.mail({ k:m.id, from:m.from, s:m.s, b:m.b }); }
     S.rival.today = null; if (!first && S.tday > 4 && this.chance(.08 + S.rival.pow / 260)) { const m = this.pick(E.RIVAL_MOVES); S.rival.today = m; if (m.rep) this.addRep(m.rep); }
-    S.trial = null; if (!first && S.day % 5 === 0) { const T = this.pick(E.TRIALS), n = T.f(S.lvl); S.trial = { k:T.k, n, p:0, t:T.t.replace('{n}', n), live:true, money:r10(900 + S.lvl * 420), xp:60 + S.lvl * 22 }; }
+    S.trial = null; if (!first && S.day % 5 === 0) { const T = this.pick(E.TRIALS.filter(t => this.acik(t.nd))), n = T.f(S.lvl); S.trial = { k:T.k, n, p:0, t:T.t.replace('{n}', n), live:true, money:r10(900 + S.lvl * 420), xp:60 + S.lvl * 22 }; }
     for (const s of S.staff) if (s.role === 'usta') { s.x = 1.35; s.z = -3.85; s.h = Math.PI; }
   },
 });

@@ -92,6 +92,7 @@ wrap('endTour', function (o) { const k = this.has('koc'); this.kocP = k ? 5 + k.
 P.git = function (s, dt, x, z) { if (Math.hypot(s.x - x, s.z - z) < .4) { s.path = null; return true; } const v = 1.25 * Math.min(1.7, this.staffSpeed(s)); if (!s.path) { s.path = this.nav.path(s.x, s.z, x, z); if (!s.path?.length) { s.path = null; return true; } } if (this.walk(s, dt, v)) { s.path = null; return true; } return false; };
 P.ugras = function (s, dt, n) { s.t = (s.t || 0) + dt * this.staffSpeed(s); if (s.t < n) return false; s.t = 0; return true; };
 const ISCI = {
+  asci(s, dt) { this.asciTick(s, dt); },
   konsolcu(s, dt) { this.teknik(s, dt, 'ps', [-4.9, -2.2]); }, pistci(s, dt) { this.teknik(s, dt, 'rig', [-4.9, -3]); },
   montajci(s, dt) {
     const S = this.S; let t = s.task, p = t && this.place(t.id); if (!p || p.on) { p = this.sts.find(p => !p.on && !p.cust && p.broken !== 'bolt' && p.id !== this.elde); s.task = p ? { k:'kur', id:p.id } : null; s.path = null; s.t = 0; } if (!p) { this.git(s, dt, 3.9, -5); return; } if (p.id === this.elde) { s.task = null; return; }
@@ -101,7 +102,7 @@ const ISCI = {
   ocakci(s, dt) { if (!this.git(s, dt, ...POS.tea)) return; s.h = Math.PI / 2; const n = this.pending('tea').length + this.pending('grill').length; s.act = n ? 'work' : null; if (n && this.ugras(s, dt, 6)) s.n++; },
   depocu(s, dt) {
     const S = this.S, b = S.boxes.find(b => b.here); if (b) { s.task = { k:'box', id:b.id }; if (this.git(s, dt, ...POS.boxes)) { s.act = 'work'; if (this.ugras(s, dt, 2)) { this.unbox(b, true); s.task = null; } } return; } s.task = null; if (this.git(s, dt, 4.4, -4.4)) s.h = Math.PI / 2;
-    if (S.boxes.length || (s.ord || 0) > S.min) return; const n = this.pcs.length + this.sts.length, L = Object.keys(D.ITEMS).filter(k => D.ITEMS[k].lvl <= S.lvl && (S.stock[k] || 0) < 5 + n * .5).map(k => [k, Math.ceil(8 + n * (k === 'cay' ? 2.4 : 1.2))]); if (L.length && !this.orderStock(L)) { s.n++; } s.ord = S.min + 45;
+    if (S.boxes.length || (s.ord || 0) > S.min) return; const n = this.pcs.length + this.sts.length, L = this.eksik(); if (L.reduce((a, x) => a + x[1], 0) > 6 && !this.orderStock(L)) { s.n++; } s.ord = S.min + 45;
   },
   dekorcu(s, dt) { let p = s.task && this.place(s.task.id); if (!p) { p = this.S.places.filter(p => D.PLACE[p.k].bak && (p.fr ?? 100) < 80).sort((a, b) => a.fr - b.fr)[0]; s.task = p ? { k:'dek', id:p.id } : null; s.path = null; s.t = 0; } if (!p) { this.git(s, dt, -4.9, -1.9); return; } if (this.git(s, dt, clamp(p.x, -5.2, 5.2), p.z + (p.z < -this.depth + 1 ? .7 : 0))) { s.act = 'work'; if (this.ugras(s, dt, 2.6)) { this.dekorBak(p.id, true); s.task = null; } } },
   tanitimci(s, dt) { s.act = Math.sin(this.S.min * .6) > -.2 ? 'talk' : null; s.h = Math.sin(this.S.min * .13) * .9; if (this.ugras(s, dt, 14)) s.n++; },
@@ -112,5 +113,5 @@ wrap('staffTick', function (o, s, dt) { const f = ISCI[s.role], had = s.task, q 
 P.hizMake = function () { return this.has('ocakci') && (this.S.phase === 'open' || this.S.phase === 'closing') ? .33 : 1; };
 wrap('deliver2', function (o, id, st) { const n = this.S.stats.jobs, r = o(id, st); if (!st && this.S.stats.jobs > n) this.elle('atolye'); return r; });
 wrap('newCands', function (o) { if (!Object.keys(KOL).some(r => this.acikKol(r))) return 'Önce bir işi kendin öğrenmelisin'; return o(); });
-D.CONTRACTS.push({ k:'dekor', t:'{n} dekor parçası yerleştir', n:[2, .3] }, { k:'pcst', t:'Konsol ya da pistte {n} müşteri ağırla', n:[4, 1], lvl:3 });
+D.CONTRACTS.push({ k:'dekor', t:'{n} dekor parçası yerleştir', n:[2, .3] }, { k:'pcst', nd:'konsol', t:'Konsol ya da pistte {n} müşteri ağırla', n:[4, 1], lvl:3 });
 wrap('checkin', function (o, c, p, by) { const r = o(c, p, by); if (r && this.place(p).k !== 'pc') this.track('pcst', 1); return r; });

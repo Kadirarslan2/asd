@@ -78,11 +78,11 @@ export const KOL = { // iş kolu -> elle yapılması gereken iş
 // ---------- kariyer yolu ----------
 const P = (t, n, f) => ({ t, n, f }), el = k => s => s.S.el[k] || 0, ist = k => s => s.S.places.filter(p => p.k === k && p.on).length;
 export const KARIYER = [
-  { ad:'Çırak', d:'Tek başınasın. Kasayı da çayı da süpürgeyi de sen tutuyorsun.', para:600, g:[P('Kasada işlem yap', 8, el('kasa')), P('Sipariş götür', 5, el('servis')), P('Çöp topla, masa sil', 5, el('temizlik'))] },
+  { ad:'Çırak', d:'Tek başınasın. Kasayı da çayı da süpürgeyi de sen tutuyorsun.', para:600, g:[P('Kasada işlem yap', 8, el('kasa')), P('Sipariş götür', 5, el('servis')), P('Gelişim ağacında dal aç', 1, s => Object.keys(s.S.ag || {}).length)] },
   { ad:'Eli tornavidalı', d:'Bozulanı atma, onar.', para:900, g:[P('Bilgisayar onar', 3, el('tamir')), P('Atölye işi teslim et', 2, el('atolye')), P('Masa sayısı', 5, s => s.pcs.length)] },
   { ad:'İlk konsol', d:'Salonun ikinci sesi: kol tıkırtısı.', para:1600, g:[P('Konsol köşesi kur', 1, ist('ps')), P('Dekor parçası yerleştir', 4, s => s.S.places.filter(p => D.PLACE[p.k].dk).length)] },
   { ad:'Patron', d:'Artık her işe sen koşmayacaksın.', para:1500, g:[P('Farklı iş kolunda işçi', 2, s => new Set(s.S.staff.map(x => x.role)).size), P('Uğurlanan müşteri', 60, s => s.S.stats.served)] },
-  { ad:'Pist açılıyor', d:'Direksiyonu tak, kemeri bağla.', para:3500, g:[P('Yarış simülatörü kur', 1, ist('rig')), P('İstasyon arızası gider', 3, s => el('konsol')(s) + el('pist')(s))] },
+  { ad:'Pist açılıyor', d:'Direksiyonu tak, kemeri bağla.', para:3500, g:[P('Yarış simülatörü kur', 1, ist('rig')), P('Mutfakta yemek pişir', 8, el('mutfak')), P('İstasyon arızası gider', 3, s => el('konsol')(s) + el('pist')(s))] },
   { ad:'Tarz sahibi', d:'İnsanlar fotoğraf çekmeye geliyor.', para:4000, g:[P('Bir tarzda dekor parçası', 6, s => Math.max(0, ...Object.values(s.tarz()))), P('Konfor', 40, s => s.comfort())] },
   { ad:'Kadro', d:'Her işin bir ustası var.', para:6000, g:[P('Farklı iş kolunda işçi', 6, s => new Set(s.S.staff.map(x => x.role)).size), P('Dükkân genişliği (m²)', 144, s => s.depth * 12)] },
   { ad:'Yarış gecesi', d:'Tam sınıf bir pist: iyi direksiyon, geniş ekran.', para:9000, g:[P('En iyi simülatörün sınıfı', 5, s => Math.max(0, ...s.S.places.filter(p => p.k === 'rig' && p.on).map(p => p.tier))), P('Turnuva kazan', 2, s => s.S.trophies)] },

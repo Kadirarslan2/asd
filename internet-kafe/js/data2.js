@@ -84,7 +84,7 @@ export const RIVAL_MOVES = [
 ];
 export const TRIALS = [
   { k:'serve', t:'Kapanışa kadar {n} müşteri uğurla', f:L => 14 + L * 2 }, { k:'five', t:'Bugün {n} beş yıldız topla', f:L => 5 + Math.floor(L * .8) },
-  { k:'order', t:'Bugün {n} sipariş yetiştir', f:L => 10 + Math.floor(L * 1.6) }, { k:'job', t:'Bugün atölyeden {n} iş teslim et', f:L => 2 + Math.floor(L / 7) }, { k:'nolost', t:'Bugün en fazla {n} müşteri kaçır', f:() => 2, inv:true },
+  { k:'order', t:'Bugün {n} sipariş yetiştir', f:L => 10 + Math.floor(L * 1.6) }, { k:'job', nd:'atolye', t:'Bugün atölyeden {n} iş teslim et', f:L => 2 + Math.floor(L / 7) }, { k:'nolost', t:'Bugün en fazla {n} müşteri kaçır', f:() => 2, inv:true },
 ];
 export const MAILS = [
   { id:'odul', from:'Büyük Çekiliş', s:'TEBRİKLER!!! 50.000 ₺ KAZANDINIZ', b:'Sayın talihli, ödülünüzü almak için hemen aşağıdaki bağlantıya tıklayıp dosyayı çalıştırın. Süreniz dolmak üzere!!!', a:[['Ödülü al', { bad:1 }], ['Sahte bu, sil', { xp:12, r:'İyi gözlem. Böyle postaların tek amacı kandırmak.' }]] },
