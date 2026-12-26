@@ -1,7 +1,7 @@
 // Oyunun bütün içeriği burada: isimler, ürünler, oyunlar, kartlar, olaylar, müdavim hikâyeleri.
 export const M_LOOKS = ['Male_Adult_02','Male_Adult_03','Male_Adult_04','Male_Adult_05','Male_Adult_06','Male_Adult_07','Male_Adult_08','Male_Adult_09','Male_Adult_10','Male_Adult_11','Male_Adult_12','Male_Adult_13','Male_Adult_14','Male_Adult_16','Male_Adult_17','Male_Adult_18','Male_Adult_20'];
 export const F_LOOKS = ['Female_Adult_01','Female_Adult_02','Female_Adult_05','Female_Adult_06','Female_Adult_07','Female_Adult_08','Female_Adult_09','Female_Adult_12','Female_Adult_13','Female_Adult_17'];
-export const STAFF_LOOKS = { cashier: ['Female_Adult_14'], waiter: ['Business_Male_06'], cleaner: ['Gardener_Male_01'], tech: ['Construction_Male_05'], security: ['Security_Male_01'], usta: ['Male_Adult_20'] };
+export const STAFF_LOOKS = { cashier:['Female_Adult_14', 'Male_Adult_08', 'Female_Adult_05'], waiter:['Business_Male_06', 'Female_Adult_12', 'Male_Adult_13'], cleaner:['Gardener_Male_01', 'Female_Adult_09'], tech:['Construction_Male_05', 'Male_Adult_16', 'Male_Adult_12'], security:['Security_Male_01'], usta:['Male_Adult_20', 'Male_Adult_03'] };
 export const M_NAMES = ['Emre','Mert','Kaan','Burak','Oğuz','Serkan','Tolga','Volkan','Hakan','Cem','Barış','Yusuf','Umut','Onur','Selim','Taylan','Ferhat','Koray','Deniz','Alp','Tuna','Erdem','Sinan','Rıza','Bora','Çağlar','Ilgaz','Doruk'];
 export const F_NAMES = ['Elif','Zeynep','Derya','Ece','Selin','Melis','Gizem','Burcu','Pınar','Aslı','Ceren','Nazlı','İrem','Sude','Beste','Yaren','Sibel','Hande','Duygu','Defne','Nehir','Meryem'];
 export const SURNAMES = ['Y.','K.','A.','Ö.','T.','Ç.','D.','Ş.','B.','G.','E.','S.'];
