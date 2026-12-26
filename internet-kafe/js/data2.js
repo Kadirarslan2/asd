@@ -1,19 +1,33 @@
 // Atölye, ofis bilgisayarı, zorluk ve rakip içeriği.
 export const SLOTS = {
-  psu:  { ad:'Güç kaynağı', base:520, scr:2, names:['Volta 420', 'Volta 540', 'Akım 660', 'Akım 780', 'Santral 900', 'Santral 1020', 'Reaktör 1140', 'Reaktör 1260'] },
-  mb:   { ad:'Anakart', base:680, scr:4, names:['Temel K1', 'Temel K1 Plus', 'Zemin K2', 'Zemin K2 Pro', 'Kale K3', 'Kale K3 Pro', 'Taht K4', 'Taht K4 Pro'] },
-  cpu:  { ad:'İşlemci', base:760, scr:0, names:['Kıvılcım 2', 'Kıvılcım 4', 'Kartal 6', 'Kartal 8', 'Şahin 10', 'Şahin 12', 'Anka 16', 'Anka 24'] },
-  cool: { ad:'İşlemci soğutucusu', base:240, scr:2, names:['Meltem', 'Meltem 2', 'Poyraz', 'Poyraz 2', 'Karayel', 'Karayel 2', 'Kutup', 'Kutup 2'] },
+  psu:  { ad:'Güç kaynağı', base:520, scr:2 },
+  mb:   { ad:'Anakart', base:680, scr:4 },
+  cpu:  { ad:'İşlemci', base:760, scr:0 },
+  cool: { ad:'İşlemci soğutucusu', base:240, scr:2 },
   ram1: { ad:'Bellek 1', kind:'ram', base:260, scr:0 }, ram2: { ad:'Bellek 2', kind:'ram', base:260, scr:0 },
-  ram:  { ad:'Bellek', base:260, shop:true, names:['Anı 4 GB K1', 'Anı 8 GB K1', 'Anı 8 GB K2', 'Anı 16 GB K2', 'Hafıza 16 GB K3', 'Hafıza 32 GB K3', 'Hafıza 48 GB K4', 'Hafıza 64 GB K4'] },
-  gpu:  { ad:'Ekran kartı', base:1150, scr:1, names:['Piksel 100', 'Piksel 200', 'Ufuk 300', 'Ufuk 400', 'Zirve 500', 'Zirve 600', 'Galaksi 700', 'Galaksi 800'] },
-  ssd:  { ad:'Disk', base:380, scr:1, names:['Kum 240 GB', 'Kum 480 GB', 'Taş 1 TB', 'Taş 1 TB Hızlı', 'Kaya 2 TB', 'Kaya 2 TB Hızlı', 'Dağ 4 TB', 'Dağ 8 TB'] },
-  fan:  { ad:'Kasa fanı', base:110, scr:2, names:['Esinti', 'Esinti 2', 'Rüzgâr', 'Rüzgâr 2', 'Fırtına', 'Fırtına 2', 'Kasırga', 'Kasırga 2'] },
-  bat:  { ad:'BIOS pili', base:28, scr:0, flat:true, names:['Pil CR2032'] },
+  ram:  { ad:'Bellek', base:260, shop:true },
+  gpu:  { ad:'Ekran kartı', base:1150, scr:1 },
+  ssd:  { ad:'Disk', base:380, scr:1 },
+  fan:  { ad:'Kasa fanı', base:110, scr:2 },
+  bat:  { ad:'BIOS pili', base:28, scr:0, flat:true },
 };
 export const REAL = ['psu', 'mb', 'cpu', 'cool', 'ram1', 'ram2', 'gpu', 'ssd', 'fan', 'bat'];
 export const kindOf = s => SLOTS[s].kind || s;
-export const partName = p => p.s === 'bat' ? 'Pil CR2032' : SLOTS[p.s].names[Math.min(p.t, 8) - 1] + (p.t > 8 ? ` Mk${p.t - 7}` : '');
+// Parodi markalar. m: fiyat çarpanı, w: güç tüketimi çarpanı, c: soğutma katkısı
+const say = (...a) => a;
+export const BRANDS = {
+  gpu:[{ ad:'HVIDIA', m:1.1, w:.92, c:'#76b900', names:say('GeForza GT 730', 'GeForza GTX 1050', 'GeForza GTX 1660', 'GeForza RTX 3060', 'GeForza RTX 4060 Ti', 'GeForza RTX 4070', 'GeForza RTX 4080', 'GeForza RTX 5090') }, { ad:'AMB', m:.96, w:1.06, c:'#e2231a', names:say('Radyon R7 240', 'Radyon RX 560', 'Radyon RX 5500', 'Radyon RX 6600', 'Radyon RX 7600 XT', 'Radyon RX 7700 XT', 'Radyon RX 7900', 'Radyon RX 9070 XT') }, { ad:'INTAL', m:.86, w:1.12, c:'#0a7bd4', names:say('Ark A310', 'Ark A380', 'Ark A550', 'Ark A580', 'Ark A750', 'Ark A770', 'Ark B580', 'Ark B770') }],
+  cpu:[{ ad:'INTAL', m:1.06, w:1.08, c:'#0a7bd4', names:say('Kor i3-4130', 'Kor i3-8100', 'Kor i5-9400', 'Kor i5-12400', 'Kor i7-12700', 'Kor i7-14700', 'Kor i9-13900', 'Kor i9-14900') }, { ad:'AMB', m:.97, w:.93, c:'#f26522', names:say('Rayzen 3 1200', 'Rayzen 3 3100', 'Rayzen 5 3600', 'Rayzen 5 5600', 'Rayzen 7 5800', 'Rayzen 7 7800', 'Rayzen 9 7900', 'Rayzen 9 9950') }],
+  mb:[{ ad:'ASUZ', m:1.08, c:'#c8102e', names:say('Pryme H110 (K1)', 'Pryme B150 (K1)', 'Pryme B360 (K2)', 'TUV B460 (K2)', 'TUV B660 (K3)', 'ROC Z690 (K3)', 'ROC Z790 (K4)', 'ROC Maksimus (K4)') }, { ad:'MSY', m:1, c:'#d6001c', names:say('A320 Pro (K1)', 'B350 Pro (K1)', 'B450 Mortar (K2)', 'B460 Mortar (K2)', 'B650 Tomahavk (K3)', 'Z690 Karbon (K3)', 'X670 Ace (K4)', 'Z790 Godlayk (K4)') }, { ad:'GIGABAYT', m:.92, c:'#f58220', names:say('H61M (K1)', 'H81M (K1)', 'B365M (K2)', 'B450 Aoruz (K2)', 'B650 Aoruz (K3)', 'Z690 Aoruz (K3)', 'X670 Aoruz (K4)', 'Z790 Master (K4)') }],
+  ram:[{ ad:'KINGSTAN', m:1, c:'#c8102e', names:say('Valyu 4 GB (K1)', 'Valyu 8 GB (K1)', 'Füri 8 GB (K2)', 'Füri 16 GB (K2)', 'Füri 16 GB DDR5 (K3)', 'Füri 32 GB DDR5 (K3)', 'Renegat 48 GB (K4)', 'Renegat 64 GB (K4)') }, { ad:'KORSAIR', m:1.09, c:'#f7e017', names:say('Venjans 4 GB (K1)', 'Venjans 8 GB (K1)', 'Venjans LPX 8 GB (K2)', 'Venjans LPX 16 GB (K2)', 'Venjans RGB 16 GB (K3)', 'Dominatör 32 GB (K3)', 'Dominatör 48 GB (K4)', 'Dominatör 64 GB (K4)') }, { ad:'G.SKYLL', m:.94, c:'#e2231a', names:say('Aegis 4 GB (K1)', 'Aegis 8 GB (K1)', 'Ripcavs 8 GB (K2)', 'Ripcavs 16 GB (K2)', 'Traydent 16 GB (K3)', 'Traydent 32 GB (K3)', 'Traydent Z5 48 GB (K4)', 'Traydent Z5 64 GB (K4)') }],
+  ssd:[{ ad:'SAMZUNG', m:1.12, c:'#1b4fd8', names:say('850 Evo 240 GB', '860 Evo 480 GB', '870 Evo 1 TB', '970 Evo 1 TB', '980 Pro 2 TB', '990 Pro 2 TB', '990 Pro 4 TB', '9100 Pro 8 TB') }, { ad:'KINGSTAN', m:.94, c:'#c8102e', names:say('A400 240 GB', 'A400 480 GB', 'NV2 1 TB', 'NV3 1 TB', 'KC3000 2 TB', 'Füri 2 TB', 'Füri 4 TB', 'Füri 8 TB') }, { ad:'WESTERM', m:1, c:'#0a7bd4', names:say('Yeşil 240 GB', 'Yeşil 480 GB', 'Blu 1 TB', 'Blu 1 TB Hızlı', 'Blek 2 TB', 'Blek 2 TB Hızlı', 'Blek 4 TB', 'Blek 8 TB') }],
+  psu:[{ ad:'KORSAIR', m:1.08, c:'#f7e017', names:say('VS 420', 'CX 540', 'CX 660', 'RM 780', 'RM 900', 'RM 1020', 'HX 1140', 'AX 1260') }, { ad:'COOLER MASTAR', m:1, c:'#7a3fb5', names:say('Elit 420', 'MVE 540', 'MVE 660', 'MVE 780', 'V 900', 'V 1020', 'V 1140', 'V 1260') }, { ad:'EVGO', m:.92, c:'#9aa3ad', names:say('W1 420', 'BR 540', 'BQ 660', 'GD 780', 'G6 900', 'G6 1020', 'P6 1140', 'T2 1260') }],
+  cool:[{ ad:'NOKTUA', m:1.14, k:4, c:'#8a5a3a', names:say('NH-L9', 'NH-L12', 'NH-U9', 'NH-U12', 'NH-U14', 'NH-D12', 'NH-D15', 'NH-D15 G2') }, { ad:'COOLER MASTAR', m:1, k:2, c:'#7a3fb5', names:say('T20', 'Hayper H410', 'Hayper 212', 'Hayper 212 Evo', 'Hayper 620', 'MA612', 'MA624', 'V8 GTS') }, { ad:'DEEPCOLD', m:.9, k:0, c:'#17a39a', names:say('Gama 20', 'Gamax 200', 'Gamax 400', 'AK400', 'AK500', 'AK620', 'Asasin 3', 'Asasin 4') }],
+  fan:[{ ad:'NOKTUA', m:1.12, c:'#8a5a3a', names:say('NF-R8', 'NF-S12', 'NF-P12', 'NF-F12', 'NF-A12', 'NF-A12x25', 'NF-A14', 'NF-A14 G2') }, { ad:'KORSAIR', m:1.04, c:'#f7e017', names:say('AF120', 'AF120 Slim', 'SP120', 'SP120 RGB', 'ML120', 'LL120 RGB', 'QL120 RGB', 'QX120 RGB') }, { ad:'DEEPCOLD', m:.9, c:'#17a39a', names:say('XF120', 'RF120', 'CF120', 'TF120', 'FC120', 'FD12', 'FK120', 'FT14') }],
+  bat:[{ ad:'DURAZEL', m:1, c:'#c56f3c', names:['Pil CR2032'] }],
+};
+export const brandOf = p => { const L = BRANDS[kindOf(p.s)]; return L[(p.b || 0) % L.length]; };
+export const partName = (p, only) => { const B = brandOf(p), n = p.s === 'bat' ? 'CR2032' : B.names[Math.min(p.t, 8) - 1] + (p.t > 8 ? ` Mk${p.t - 7}` : ''); return only ? n : `${B.ad} ${n}`; };
 export const soc = t => Math.ceil(t / 2);
 export const GRADE = [{ ad:'Kullanılmış', m:.52 }, { ad:'Sıfır', m:1 }, { ad:'Premium', m:1.55 }];
 export const CABLES = { atx:'24 pin ana kablo', cpu:'İşlemci güç kablosu', gpu:'Ekran kartı güç kablosu', sata:'Disk kablosu', fan:'Fan kablosu', btn:'Güç düğmesi kablosu' };

@@ -110,7 +110,7 @@ export const CARDS = [
   { id:'kumar', ad:'Her şey olur', d:'Gün içinde üç kat fazla olay, tecrübe +%40', r:2, m:{ events:3, xp:1.4 } }, { id:'dayan', ad:'Yıpranmaz donanım', d:'Bugün hiçbir şey bozulmaz', r:3, m:{ fault:0 } },
 ];
 export const WEATHER = {
-  acik:{ ad:'Açık', m:{} }, bulut:{ ad:'Bulutlu', m:{ spawn:1.05 } }, yagmur:{ ad:'Yağmurlu', m:{ spawn:1.2, litter:1.4, mins:1.1 } }, sicak:{ ad:'Bunaltıcı sıcak', m:{ heat:1, order:1.25 } }, soguk:{ ad:'Ayaz', m:{ spawn:.9, mins:1.2, order:1.15 } },
+  acik:{ ad:'Açık', t:22, foto:'istanbul2', m:{}, not:'Güneş açtı, sokak hareketlendi.' }, bulut:{ ad:'Bulutlu', t:17, foto:'cloudy', m:{ spawn:1.05 } }, yagmur:{ ad:'Yağmurlu', t:13, foto:'rain', rain:.55, d:'Sokak seyrek, ama giren uzun oturur ve yerler çamurlanır', m:{ spawn:.93, litter:1.4, mins:1.22, order:1.1 }, not:'Yağmur başladı. Gelen azalır ama giren uzun oturur.' }, saganak:{ ad:'Sağanak', t:11, foto:'storm', rain:1, d:'Kimse kolay kolay çıkmaz; içeridekiler de gitmek istemez', m:{ spawn:.74, litter:1.7, mins:1.4, order:1.25 }, not:'Sağanak bastırdı, gök gürlüyor. İçeridekiler kolay kalkmaz.' }, sis:{ ad:'Sisli', t:9, foto:'fog', fog:1, d:'Tabelan zor seçiliyor', m:{ spawn:.92, order:1.08 }, not:'Sokağa sis çöktü.' }, sicak:{ ad:'Bunaltıcı sıcak', t:36, foto:'sun', m:{ heat:1, order:1.25 }, d:'Klima yoksa gelen azalır, soğuk içecek çok gider' }, soguk:{ ad:'Ayaz', t:1, foto:'wind', m:{ spawn:.9, mins:1.2, order:1.15 }, d:'Sıcak içecek isteyen artar' }, kar:{ ad:'Karlı', t:-2, foto:'snow', snow:1, d:'Yollar yavaş, çay çok satar', m:{ spawn:.82, mins:1.3, order:1.35, litter:1.25 }, not:'Kar başladı! Sokak beyaza bürünüyor.' },
 };
 
 // Gün içi olaylar. fx: money, rep, xp, mood, buff:{k,v,dk}, power, net, group, sum

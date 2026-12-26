@@ -5,6 +5,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/oyun2.css">
+<link rel="stylesheet" href="css/oyun3.css">
+<link rel="stylesheet" href="css/app.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script></head>
 <body>
 <canvas id="view" aria-label="Oyun görünümü"></canvas>
@@ -25,6 +27,7 @@
 <div id="edge" hidden><svg viewBox="0 0 40 40" width="46" height="46"><path d="M10 6l22 14-22 14 6-14z" fill="#ffc34d" stroke="#23110c" stroke-width="2.500" stroke-linejoin="round"/></svg></div>
 <div id="tut" hidden></div>
 <div id="tip" hidden></div><div id="flash"></div><div id="fade"></div>
+<canvas id="mini" width="360" height="360" hidden aria-label="Mahalle haritası"></canvas>
 <div id="toasts" aria-live="polite"></div>
 <div id="modal" hidden><div id="card" role="dialog"></div></div>
 <script type="module" src="js/main.js"></script>
