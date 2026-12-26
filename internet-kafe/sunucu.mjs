@@ -1,0 +1,4 @@
+// Oyunu kendi bilgisayarında açmak için küçük dosya sunucusu: node sunucu.mjs
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const R = path.dirname(fileURLToPath(import.meta.url)), M = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.webp':'image/webp', '.png':'image/png', '.glb':'model/gltf-binary' };
+http.createServer((q, s) => { const f = path.join(R, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); if (!f.startsWith(R + path.sep)) { s.writeHead(403).end(); return; } fs.readFile(f, (e, d) => e ? s.writeHead(404).end() : s.writeHead(200, { 'content-type':M[path.extname(f)] || 'application/octet-stream' }).end(d)); }).listen(8123, '127.0.0.1', () => console.log('http://localhost:8123'));
