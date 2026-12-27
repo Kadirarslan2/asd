@@ -1,4 +1,5 @@
 // VoltOS uygulamalarının gerçek görselli ekranları.
+import { CIZ } from './cizim.js';
 import * as D from './data.js';
 import * as E from './data2.js';
 import * as A from './audio.js';
@@ -6,7 +7,7 @@ import { icon, logo } from './simge.js';
 import { shot } from './parcalar.js';
 import { PC } from './pc.js';
 import { DUKKAN } from './data3.js';
-const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), tl = n => Math.round(n).toLocaleString('tr-TR') + ' ₺', num = (n, d = 1) => n.toLocaleString('tr-TR', { minimumFractionDigits:d, maximumFractionDigits:d }), F = n => `assets/foto/${n}.webp`, C = n => `assets/cizim/${n}.webp`, bg = u => `style="background-image:url(${u})"`, por = l => C('k_' + l), h32 = n => (Math.sin(n * 91.7) * 43758.5) % 1, H = n => Math.abs(h32(n));
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), tl = n => Math.round(n).toLocaleString('tr-TR') + ' ₺', num = (n, d = 1) => n.toLocaleString('tr-TR', { minimumFractionDigits:d, maximumFractionDigits:d }), F = n => `assets/foto/${n}.webp`, C = n => CIZ(n), bg = u => `style="background-image:url(${u})"`, por = l => C('k_' + l), h32 = n => (Math.sin(n * 91.7) * 43758.5) % 1, H = n => Math.abs(h32(n));
 const star = v => `<span class="str" style="--v:${v / 5 * 100}%" aria-label="${num(v)} yıldız"></span>`;
 const GF = { yazilim:{ muzik:'music', sohbet:'headset', film:'film', yazici:'newsp', kalkan:'shield', filtre:'family', arac:'circuit', espor:'gaming', bahis:'chips' }, ads:{ brosur:'market', sosyal:'people', radyo:'radio', yayinci:'stream' }, mk:{ kose:null, simit:'simit', volta:'energy', piksel:'gpu', ruzgar:'wind', dogan:'dog' }, mail:{ odul:'gold', toplu:'office', toptan:'super', okul:'books', influ:'stream', gizli:'cards' } };
 const YUZ = { toplu:'Female_Adult_05', okul:'Male_Adult_16', influ:'Female_Adult_13' }, renk = s => `hsl(${[...s].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7) % 360} 46% 42%)`;

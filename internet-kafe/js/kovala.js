@@ -1,11 +1,12 @@
 // Kaçakların ekrandaki yüzü: ünlem, yön oku, boğuşma, tahsilat kartı, kara liste.
+import { CIZ } from './cizim.js';
 import * as T from 'three';
 import * as D from './data.js';
 import { UI } from './ui.js';
 import './ui5.js';
 import { paraResim, boz } from './para.js';
 import * as A from './audio.js';
-const $ = i => document.getElementById(i), U = UI.prototype, esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), tl = n => Math.round(n).toLocaleString('tr-TR') + ' ₺', por = l => `assets/cizim/k_${l}.webp`, wrap = (k, f) => { const o = U[k]; U[k] = function (...a) { return f.call(this, o.bind(this), ...a); }; };
+const $ = i => document.getElementById(i), U = UI.prototype, esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), tl = n => Math.round(n).toLocaleString('tr-TR') + ' ₺', por = l => CIZ(`k_${l}`), wrap = (k, f) => { const o = U[k]; U[k] = function (...a) { return f.call(this, o.bind(this), ...a); }; };
 const SOZ = { ceza:'“Vallahi unuttum abi, dalgınlık işte…”', bos:'“Abi cebimde bu kadar var, gerisi yok. Yemin ederim.”' };
 export class Kovala {
   constructor(g) {

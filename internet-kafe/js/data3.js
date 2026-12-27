@@ -1,4 +1,5 @@
 // Mahalledeki dükkânlar, görevleri ve hava türlerinin sokak etkisi.
+import { CIZ } from './cizim.js';
 export const DUKKAN = {
   market:{ k:'market', ad:'YILDIZ MARKET', c:'#1c6b3a', c2:'#ffd23f', sim:'yildiz', img:'foto/super', aw:1, vt:'market', kim:'Nazmi Abi', look:'Male_Adult_13', soz:'Toptancı bekleyene kadar gel buradan al, yoldan ucuz veririm.' },
   parca:{ k:'parca', ad:'PARÇA DÜNYASI', c:'#152a52', c2:'#39b6ff', sim:'cip', img:'foto/build', vt:'parca', neon:1, kim:'Teknik Cengiz', look:'Male_Adult_08', soz:'Kargo bekleme, tezgâhta ne varsa bugün elinde.' },
@@ -39,6 +40,6 @@ export const MULAKAT = [
 ];
 
 // Ürün ve uygulama görselleri
-export const ITEMG = Object.fromEntries(['cay', 'kola', 'cips', 'ayran', 'tost', 'kahve', 'kek', 'soda', 'burger', 'cburger', 'patates', 'pizza', 'sosisli', 'durum', 'nugget', 'waffle', 'limonata', 'buzlu', 'meyve', 'milkshake', 'sahlep', 'cikol', 'kuruy', 'su', 'enerji', 'cayp'].map(k => [k, `assets/cizim/u_${k}.webp`]));
+export const ITEMG = Object.fromEntries(['cay', 'kola', 'cips', 'ayran', 'tost', 'kahve', 'kek', 'soda', 'burger', 'cburger', 'patates', 'pizza', 'sosisli', 'durum', 'nugget', 'waffle', 'limonata', 'buzlu', 'meyve', 'milkshake', 'sahlep', 'cikol', 'kuruy', 'su', 'enerji', 'cayp'].map(k => [k, CIZ(`u_${k}`)]));
 // ambalajlı ürünlerin fotoğrafı raftaki modelden çekildi, etiketi birebir aynı
-for (const k of ['kola', 'ayran', 'cips', 'su', 'cayp', 'soda', 'enerji', 'cikol', 'kuruy', 'kek', 'buzlu']) ITEMG[k] = `assets/cizim/r_${k}.webp`;
+for (const k of ['kola', 'ayran', 'cips', 'su', 'cayp', 'soda', 'enerji', 'cikol', 'kuruy', 'kek', 'buzlu']) ITEMG[k] = CIZ(`r_${k}`);

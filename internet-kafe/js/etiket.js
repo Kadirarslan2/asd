@@ -1,4 +1,5 @@
 // Kendi markalarımız: etiketler tuvale çizilir, ürünlerin raf ve el modelleri bu etiketlerle giydirilir.
+import { CIZ } from './cizim.js';
 import * as T from 'three';
 import { Kit, M, YEM, OTHER, LITTER, canvasTex, puff } from './props.js';
 import { MARKA } from './data5.js';
@@ -13,7 +14,7 @@ const yaprak = (g, x, y, r, a, c) => { g.save(); g.translate(x, y); g.rotate(a);
 const dilim = (g, x, y, r, a, b) => { g.fillStyle = a; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#fff8df'; g.beginPath(); g.arc(x, y, r * .87, 0, 7); g.fill(); g.fillStyle = b; for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(x, y); g.arc(x, y, r * .8, i * TAU / 8 + .06, (i + 1) * TAU / 8 - .06); g.fill(); } };
 // çevresine iki kez basılan silindir etiketi: yarısı logo, yarısı içindekiler
 const sar = (ad, w, h, ciz, o = {}) => { M['Et_' + ad] = new T.MeshPhysicalMaterial({ roughness:.32, metalness:o.metal || 0, clearcoat:o.vernik ?? .5, clearcoatRoughness:.18, envMapIntensity:.9, map:canvasTex(w, h, ciz), ...(o.m || {}) }); };
-const foto = (ad, w, h, ciz, im, o = {}) => { const im2 = new Image(), t = canvasTex(w, h, g => ciz(g, w, h)); M['Et_' + ad] = new T.MeshPhysicalMaterial({ roughness:.5, clearcoat:o.vernik ?? .25, clearcoatRoughness:.3, map:t }); im2.onload = () => { ciz(t.image.getContext('2d'), w, h, im2); t.needsUpdate = true; }; im2.src = `assets/cizim/u_${im}.webp`; };
+const foto = (ad, w, h, ciz, im, o = {}) => { const im2 = new Image(), t = canvasTex(w, h, g => ciz(g, w, h)); M['Et_' + ad] = new T.MeshPhysicalMaterial({ roughness:.5, clearcoat:o.vernik ?? .25, clearcoatRoughness:.3, map:t }); im2.onload = () => { ciz(t.image.getContext('2d'), w, h, im2); t.needsUpdate = true; }; im2.src = CIZ(`u_${im}`); };
 export function etiketler() {
   if (M.Et_kola) return;
   sar('kola', 1024, 512, (g, W, H) => { g.fillStyle = gra(g, 0, 0, 0, H, '#d9141f', '#b80912', '#8d050c'); g.fillRect(0, 0, W, H); for (const x of [0, 512]) { g.save(); g.beginPath(); g.rect(x, 0, 512, H); g.clip(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, 330); g.bezierCurveTo(x + 150, 250, x + 300, 430, x + 512, 330); g.lineTo(x + 512, 362); g.bezierCurveTo(x + 300, 466, x + 150, 290, x, 366); g.fill(); g.fillStyle = '#f7c948'; g.beginPath(); g.moveTo(x, 376); g.bezierCurveTo(x + 150, 304, x + 300, 476, x + 512, 372); g.lineTo(x + 512, 380); g.bezierCurveTo(x + 300, 490, x + 150, 316, x, 386); g.fill(); yaz(g, 'Kolo', x + 236, 190, 218, { f:S2, st:'italic', w:700, go:'#0006', ac:-.09 }); yaz(g, 'ORİJİNAL TAT', x + 250, 62, 36, { w:700, c:'#ffe3a0' }); yaz(g, '330 ml', x + 418, 440, 38, { w:600 }); g.restore(); } kucuk(g, 24, 420, 120, 7, '#ffffff90', 7); damla(g, 420, W, H, 11); }, { metal:.55 });

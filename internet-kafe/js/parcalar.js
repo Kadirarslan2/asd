@@ -1,4 +1,5 @@
 // Sökülebilir bilgisayar parçalarının 3B modelleri ve mağaza küçük resimleri.
+import { CIZ } from './cizim.js';
 import * as T from 'three';
 import { M, Kit, canvasTex } from './props.js';
 import { BRANDS, kindOf } from './data2.js';
@@ -50,7 +51,7 @@ export function partGroup(s, t = 1, g = 1, b = 0) {
   if (Object.keys(k.p).length) G.add(k.group()); f.forEach(b => G.add(b)); G.userData.fans = []; G.traverse(o => o.userData.spin && G.userData.fans.push(o)); if (g === 0) G.userData.used = true; return G;
 }
 // ürün görselleri: bu modellerin Blender Cycles ile çekilmiş stüdyo kareleri
-export const shot = p => `assets/cizim/${kindOf(p.s)}${p.t >= 4 ? 'h' : 'l'}${(p.b || 0) % BRANDS[kindOf(p.s)].length}.webp`;
+export const shot = p => CIZ(`${kindOf(p.s)}${p.t >= 4 ? 'h' : 'l'}${(p.b || 0) % BRANDS[kindOf(p.s)].length}`);
 // küçük resimler: aynı modelleri ayrı bir tuvale çizer
 const cache = {}; let R, sc, cm;
 export function thumb(s, t = 1) {
