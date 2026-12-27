@@ -16,12 +16,12 @@ Object.assign(P, {
     if (!this.pay(this.marketTop(L), 'Stok')) return 'Para yetmiyor'; S.yuk ||= { t:'poset', it:{} }; for (const [k, n] of L) S.yuk.it[k] = (S.yuk.it[k] || 0) + n; this.tut('stock'); this.emit('sfx', { s:'cash' }); this.emit('yuk'); return null;
   },
   // ---------- müzik ----------
-  muzikGuc() { return this.acik('hoparlor') ? 2 : 1; },
+  muzikGuc() { return 1 + .25 * this.kd('hoparlor'); },
   muzikSec(k) { const M = this.S.muz; if (k === 'kapat') M.on = 0; else { M.on = 1; M.k = k; } this.emit('muzik'); },
   muzikMod() { const M = this.S.muz; if (!M?.on || M.k === 'kendi') return null; const m = MUZIK[M.k]?.m, g = this.muzikGuc(), o = {}; for (const k in m) o[k] = 1 + (m[k] - 1) * g; return o; },
 });
 wrap('neden', function (o, k) { const d = this.dugum(k), g = d.bitti || d.l ? null : this.gorev(k), n = AGAC[k]; if (g && !g.ok && d.lvl && d.bag) return `Görev: ${g.t} (${g.v}/${g.n})`; return o(k); });
-wrap('mods2', function (o) { const a = o(), S = this.S; for (const k in S.ag) if (S.ag[k] && AGAC[k]?.m) a.push(AGAC[k].m); const m = this.muzikMod(); if (m) a.push(m); return a; });
+wrap('mods2', function (o) { const a = o(), S = this.S; a.push(this.agMod()); const m = this.muzikMod(); if (m) a.push(m); return a; });
 wrap('ensure', function (o) {
   const S0 = this.S, eski = S0.ag && !S0.v7 && S0.tday > 1; o(); const S = this.S; S.muz ||= { on:1, k:'lofi', ses:.6 };
   if (!S.v7) { S.v7 = 1; if (eski || S.tday > 1) { for (const k of Object.keys(S.ag)) if (S.ag[k] && AGAC[k]) for (const q of this.atalar(k)) if (!AGAC[q].p) S.ag[q] = 1; for (const k of [...Object.values(UPG_ND), ...Object.values(ROL_ND), 'turnuva']) if (AGAC[k].lvl <= S.lvl + 2 || Object.keys(UPG_ND).some(u => UPG_ND[u] === k && S.upg[u]) || S.staff.some(s => ROL_ND[s.role] === k)) S.ag[k] = 1; delete S.ag.kok; } }
@@ -31,21 +31,21 @@ wrap('acikKol', function (o, r) { return this.acik(ROL_ND[r]) && o(r); });
 wrap('acDugum', function (o, k) { const e = o(k); if (!e && Object.values(ROL_ND).includes(k)) this.fillCands(); return e; });
 wrap('buyUpg', function (o, k) { const n = UPG_ND[k]; return n && !this.acik(n) ? `Önce ağaçtan “${AGAC[n].ad}” açılmalı` : o(k); });
 wrap('planTour', function (o, g) { return this.acik('turnuva') ? o(g) : 'Önce ağaçtan “Turnuva sahnesi” açılmalı'; });
-wrap('buyGame', function (o, id) { const g = this.S.games.find(x => x.id === id); if (!g || !this.acik('lisans')) return o(id); const c = g.cost; g.cost = this.oyunFiyat(g); const e = o(id); g.cost = c; return e; });
-P.oyunFiyat = function (g) { return this.acik('lisans') ? Math.round(g.cost * .075) * 10 : g.cost; };
-wrap('makeJob', function (o, q) { const j = o(q); if (j.pay) { let k = 1; if (this.acik('garanti')) k *= 1.15; if (this.acik('seri') && j.k === 'topla') k *= 1.25; j.pay = Math.round(j.pay * k / 10) * 10; } return j; });
-wrap('jobCap', function (o) { const n = o(); return n && this.acik('kurumsal') ? n + 2 : n; });
-wrap('handCap', function (o) { return o() + (this.acik('cift') ? 2 : 0); });
+wrap('buyGame', function (o, id) { const g = this.S.games.find(x => x.id === id); if (!g) return o(id); const c = g.cost; g.cost = this.oyunFiyat(g); const e = o(id); g.cost = c; return e; });
+P.oyunFiyat = function (g) { return Math.round(g.cost * (1 - .06 * this.kd('lisans')) / 10) * 10; };
+wrap('makeJob', function (o, q) { const j = o(q); if (j.pay) { let k = 1; k *= 1 + .04 * this.kd('garanti'); if (j.k === 'topla') k *= 1 + .06 * this.kd('seri'); j.pay = Math.round(j.pay * k / 10) * 10; } return j; });
+wrap('jobCap', function (o) { const n = o(); return n && n + this.kd('kurumsal'); });
+wrap('handCap', function (o) { return o() + this.kd('cift'); });
 wrap('addXp', function (o, n) { const l = this.S.lvl; o(n); for (let i = l + 1; i <= this.S.lvl; i++) this.S.sp += Math.floor(i / 6); });
-wrap('legs', function (o) { return o() * (this.acik('kondisyon') ? 1.12 : 1); });
-wrap('dayEnd', function (o) { if (this.acik('sponsor')) this.earn(650, 'Sponsor', true); o(); });
-wrap('robotTick', function (o, r, i, dt) { if (this.acik('istasyon')) { if (r.st === 'sarj') r.b = Math.min(100, r.b + dt * 3.2); else r.b = Math.min(100, r.b + dt * .25); } o(r, i, dt); });
+wrap('legs', function (o) { return o() * this.mod('yuru'); });
+wrap('dayEnd', function (o) { if (this.kd('sponsor')) this.earn(180 * this.kd('sponsor'), 'Sponsor', true); o(); });
+wrap('robotTick', function (o, r, i, dt) { { const l = this.kd('istasyon'); if (l) r.b = Math.min(100, r.b + dt * l * (r.st === 'sarj' ? 1.06 : .09)); } o(r, i, dt); });
 wrap('step', function (o, dt) {
-  const S = this.S, t = S.tok, v = S.sivi, T = S.tava?.map(q => [q, q.t]); o(dt); if (this.acik('uykusuz') && this.S === S) { if (S.tok < t) S.tok += (t - S.tok) * .25; if (S.sivi < v) S.sivi += (v - S.sivi) * .25; }
-  if (T && this.acik('sef')) for (const [q, a] of T) if (a >= 1 && q.t > a && q.t < 1.88) q.t = a + (q.t - a) * .5;
+  const S = this.S, t = S.tok, v = S.sivi, T = S.tava?.map(q => [q, q.t]); o(dt); { const l = this.kd('uykusuz') * .05; if (l && this.S === S) { if (S.tok < t) S.tok += (t - S.tok) * l; if (S.sivi < v) S.sivi += (v - S.sivi) * l; } }
+  if (T && this.acik('sef')) for (const [q, a] of T) if (a >= 1 && q.t > a && q.t < 1.88) q.t = a + (q.t - a) / (1 + .3 * this.kd('sef'));
 });
-wrap('lekele', function (o, x, z, r, v, c) { return o(x, z, r, !c && v < 12 && this.acik('paspas') ? v * .5 : v, c); });
-wrap('supur', function (o, x, z, r, g) { return o(x, z, r === ALET.supurge.r && this.acik('faras') ? r * 1.25 : r, g); });
+wrap('lekele', function (o, x, z, r, v, c) { return o(x, z, r, !c && v < 12 ? v * (1 - .13 * this.kd('paspas')) : v, c); });
+wrap('supur', function (o, x, z, r, g) { return o(x, z, r === ALET.supurge.r ? r * this.mod('genis') : r, r >= ALET.supurge.r ? g * this.mod('supur') : g); });
 wrap('spawn', function (o, ...a) { // kapıdan giren müziği duyar
   const c = o(...a), M = this.S.muz; if (!c || !M?.on || c.kind === 'fix') return c; const g = this.muzikGuc(), q = MUZIK[M.k], v = !q ? 1 : q.sev.includes(c.type) ? 4 : q.sevmez.includes(c.type) ? -3 : 1; c.mood = Math.max(15, Math.min(98, c.mood + (v > 0 ? v * g : v))); if (q && v === 4 && this.chance(.12)) c.mzk = 1; return c;
 });

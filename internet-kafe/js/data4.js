@@ -78,7 +78,7 @@ export const KOL = { // iş kolu -> elle yapılması gereken iş
 // ---------- kariyer yolu ----------
 const P = (t, n, f) => ({ t, n, f }), el = k => s => s.S.el[k] || 0, ist = k => s => s.S.places.filter(p => p.k === k && p.on).length;
 export const KARIYER = [
-  { ad:'Çırak', d:'Tek başınasın. Kasayı da çayı da süpürgeyi de sen tutuyorsun.', para:600, g:[P('Kasada işlem yap', 8, el('kasa')), P('Sipariş götür', 5, el('servis')), P('Gelişim ağacında dal aç', 1, s => Object.keys(s.S.ag || {}).length)] },
+  { ad:'Çırak', d:'Tek başınasın. Kasayı da çayı da süpürgeyi de sen tutuyorsun.', para:600, g:[P('Müşteri uğurla', 8, el('kasa')), P('Sipariş götür', 5, el('servis')), P('Gelişim ağacında dal aç', 1, s => Object.keys(s.S.ag || {}).length)] },
   { ad:'Eli tornavidalı', d:'Bozulanı atma, onar.', para:900, g:[P('Bilgisayar onar', 3, el('tamir')), P('Atölye işi teslim et', 2, el('atolye')), P('Masa sayısı', 5, s => s.pcs.length)] },
   { ad:'İlk konsol', d:'Salonun ikinci sesi: kol tıkırtısı.', para:1600, g:[P('Konsol köşesi kur', 1, ist('ps')), P('Dekor parçası yerleştir', 4, s => s.S.places.filter(p => D.PLACE[p.k].dk).length)] },
   { ad:'Patron', d:'Artık her işe sen koşmayacaksın.', para:1500, g:[P('Farklı iş kolunda işçi', 2, s => new Set(s.S.staff.map(x => x.role)).size), P('Uğurlanan müşteri', 60, s => s.S.stats.served)] },

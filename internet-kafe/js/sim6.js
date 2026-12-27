@@ -10,13 +10,13 @@ const say = o => Object.values(o || {}).reduce((a, n) => a + n, 0), acikMi = S =
 
 Object.assign(P, {
   // ---------- çay ----------
-  demN() { return this.acik('semaver') ? 40 : DEM.n; },
+  demN() { return DEM.n + 6 * this.kd('semaver'); },
   suKoy(i) { const q = this.S.dem[i]; if (q.s) return 'Bu demlik dolu'; Object.assign(q, { s:1, t:0, n:0, a:0 }); this.emit('sfx', { s:'su' }); this.emit('dem'); return null; },
   cayAt(i) { const S = this.S, q = S.dem[i]; if (q.s !== 2) return 'Önce su kaynasın'; if (!(S.stock.cayp > 0)) return 'Çay paketi kalmadı. Yıldız Market’te var'; S.stock.cayp--; q.s = 3; q.t = 0; this.addXp(3); this.emit('sfx', { s:'kasik' }); this.emit('dem'); return null; },
   demDok(i) { const S = this.S, q = S.dem[i]; S.stock.cay = Math.max(0, (S.stock.cay || 0) - (q.s === 4 ? q.n : 0)); Object.assign(q, { s:0, t:0, n:0, a:0 }); this.emit('sfx', { s:'su' }); this.emit('dem'); return null; },
   demYeni() { return this.S.dem.findIndex(q => !q.s); },
   demTick(dt, dm) {
-    const S = this.S, hz = this.acik('semaver') ? 2 : 1; for (const q of S.dem) {
+    const S = this.S, hz = 1 + .3 * this.kd('semaver'); for (const q of S.dem) {
       if (q.s === 1) { q.t += dt * hz / DEM.su; if (q.t >= 1) { q.s = 2; q.t = 0; this.emit('sfx', { s:'kaynadi' }); this.emit('dem'); } }
       else if (q.s === 3) { q.t += dt * hz / DEM.dem; if (q.t >= 1) { q.s = 4; q.t = 0; q.a = 0; q.n = this.demN(); S.stock.cay = (S.stock.cay || 0) + q.n; this.emit('sfx', { s:'hazir' }); this.emit('dem'); this.note(`Çay demlendi: ${q.n} bardak.`, 'good'); } }
       else if (q.s === 4) q.a += dm;
@@ -33,12 +33,12 @@ Object.assign(P, {
   },
   gozBul(R, k, w) { let j = R.lastIndexOf(k); if (j < 0) { const sr = [2, 3, 1, 4, 0], nr = Math.ceil(R.length / w); for (let q = 0; q < nr; q++) { const r = q < 5 && nr > 4 && w === 14 ? sr[q] : q; if (R.slice(r * w, r * w + w).every(x => !x)) return r * w; } j = 0; } let b = -1, bd = 1e9; for (let i = 0; i < R.length; i++) if (!R[i]) { const q = Math.abs(i - j) + (i < j ? .5 : 0); if (q < bd) { bd = q; b = i; } } return b; },
   // ---------- poşet ve koli ----------
-  posetKap() { return this.acik('araba') ? ARABA : POSET; },
+  posetKap() { return POSET + 12 * this.kd('araba'); },
   yukN() { return say(this.S.yuk?.it); },
   yukVar(d) { const y = this.S.yuk; return y ? Object.keys(y.it).find(k => y.it[k] > 0 && D.ITEMS[k].dep === d) : null; },
   yukKoy(d, i) { const S = this.S, k = this.yukVar(d); if (!k) return 'Elindekiler buraya ait değil'; const R = this.rafla(d); if (i === undefined || i < 0 || R[i]) i = R.indexOf(0); if (i < 0) return `${DEPO[d].ad} dolu`; R[i] = k; S.stock[k] = (S.stock[k] || 0) + 1; if (!--S.yuk.it[k]) delete S.yuk.it[k]; this.addXp(.12); this.emit('sfx', { s:d === 'soguk' ? 'sise' : 'shelf' }); if (!say(S.yuk.it)) { S.yuk = null; this.elle('depo'); this.addXp(4); this.note('Hepsi yerine dizildi.', 'good'); } this.emit('yuk'); return null; },
   koliAl(b) { const S = this.S, e = this.elBos(); if (e) return e; const it = {}; for (const [k, n] of b.list) it[k] = (it[k] || 0) + n; S.boxes = S.boxes.filter(x => x !== b); S.yuk = { t:'koli', it }; this.emit('boxes'); this.emit('yuk'); this.emit('sfx', { s:'shelf' }); return null; },
-  yukBirak(x, z) { const S = this.S; if (!S.yuk) return; S.yerde.push({ id:this.id(), x, z, ...S.yuk }); S.yuk = null; this.emit('yuk'); this.emit('sfx', { s:'thud' }); },
+  yukBirak(x, z) { const S = this.S; if (!S.yuk) return; const y = { id:this.id(), x, z, ...S.yuk }; S.yerde.push(y); this.sonYuk = y; S.yuk = null; this.emit('yuk'); this.emit('sfx', { s:'thud' }); },
   yukAl(id) { const S = this.S, e = this.elBos(), q = S.yerde.find(q => q.id === id); if (e) return e; if (!q) return; S.yerde = S.yerde.filter(x => x !== q); S.yuk = { t:q.t, it:q.it }; this.emit('yuk'); this.emit('sfx', { s:'shelf' }); return null; },
   elBos() { const S = this.S; return S.yuk ? 'Önce elindeki yükü bırak (Q)' : S.elde ? 'Önce elindekini bitir ya da bırak' : S.hands.length ? 'Önce tepsiyi boşalt (Q)' : null; },
   // ---------- eldeki eşya ----------
@@ -48,6 +48,7 @@ Object.assign(P, {
     this.emit('sfx', { s:ilk && i.tip === 'soguk' ? 'ac' : i.tip === 'ye' ? 'isir' : 'yudum' }); this.emit('yudum', { k:q.k, v:q.v }); return null;
   },
   geriKoy(d, i) { const S = this.S, q = S.elde; if (!q || q.v < 1 || D.ITEMS[q.k].dep !== d) return 'Buraya konmaz'; const R = this.rafla(d); if (i === undefined || i < 0 || R[i]) i = R.indexOf(0); if (i < 0) return 'Yer yok'; R[i] = q.k; S.stock[q.k] = (S.stock[q.k] || 0) + 1; S.elde = null; this.emit('elde'); this.emit('sfx', { s:'sise' }); return null; },
+  tepsiBirak(x, y, z) { const S = this.S, L = S.hands.map((k, i, A) => { const a = i / A.length * 6.28, r = A.length > 1 ? .1 : 0, o = { id:this.id(), k, v:1, x:x + Math.cos(a) * r, y, z:z + Math.sin(a) * r }; S.esya.push(o); return o; }); S.hands = []; this.emit('hands'); return L; },
   eldeBirak(x, y, z) { const S = this.S, q = S.elde; if (!q) return null; const o = { id:this.id(), k:q.k, v:q.v, x, y, z }; S.elde = null; S.esya.push(o); this.emit('elde'); return o; },
   esyaAl(id) { const S = this.S, e = this.elBos(), q = S.esya.find(q => q.id === id); if (e) return e; if (!q) return; S.esya = S.esya.filter(x => x !== q); S.elde = { k:q.k, v:q.v }; this.emit('elde'); this.emit('sfx', { s:'shelf' }); return null; },
   esyaCop(id) { const S = this.S, q = S.esya.find(q => q.id === id); if (!q) return; S.esya = S.esya.filter(x => x !== q); if (!q.v) { S.stats.cleaned++; this.track('clean', 1); this.addXp(2); } this.emit('esya'); this.emit('sfx', { s:'sweep' }); },

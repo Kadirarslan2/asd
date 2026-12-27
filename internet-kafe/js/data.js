@@ -27,8 +27,7 @@ export const GAME_WORDS = {
   br: [['Kayıp','Zehirli','Donmuş','Son','Batık'],['Ada','Bölge','Vadi','Kıta','Şehir']], sandbox: [['Küçük','Uçan','Yeraltı','Uzay','Orman'],['Koloni','Atölye','Çiftliği','İstasyonu','Kasabası']],
   strat: [['Demir','Bozkır','İpek','Osmanoğlu','Tunç'],['Taht','Yolu','Seferi','Çağı','Sancağı']], social: [['Yeni','Hızlı','Sonsuz'],['Akış','Sohbet','Video']],
 };
-export const TIER_NAMES = ['Ofis','Giriş','Orta','Oyuncu','Ultra','Titan','Kuantum'];
-export const tierName = t => t <= 7 ? TIER_NAMES[t-1] : `Kuantum ${t-6}`;
+export const tierName = t => t >= 8 ? 'En iyi' : t >= 5 ? 'İyi' : t >= 3 ? 'Orta halli' : 'Kötü'; // dört sınıf, içinde kademeler
 
 export const ITEMS = {
   cay:    { ad:'Çay', src:'tea', cost:4, price:15, lvl:1, make:.9 }, kola: { ad:'Kola', src:'fridge', cost:16, price:40, lvl:1, make:.35 },

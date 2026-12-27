@@ -1,0 +1,53 @@
+// Oyun parası: kendi tasarımımız banknotlar ve madeni paralar, açılan yazarkasa, müşteriden kasaya uçan para.
+import * as T from 'three';
+import { Kit, M, canvasTex } from './props.js';
+import * as A from './audio.js';
+const $ = i => document.getElementById(i), tl = n => Math.round(n).toLocaleString('tr-TR') + ' ₺';
+// değer, ana renk, koyu renk, arka yüz deseni
+export const BANKNOT = [[200, '#c9a7d8', '#5b2f78', 'Kule'], [100, '#a9c8e4', '#1f4d85', 'Kol'], [50, '#eec79a', '#9a4f12', 'Fan'], [20, '#b5d9b0', '#24683a', 'Çip'], [10, '#efb1ab', '#9c2430', 'Fare'], [5, '#d9cbb0', '#6d5432', 'Tuş']];
+const MADENI = [[1, '#d9b45a', '#c8ccd2'], [.5, '#cfd3d8', '#c9a24a']];
+const yild = '"Barlow Condensed","Arial Narrow",sans-serif';
+export function banknot(d, W = 512, H = 248) {
+  const [v, a, b] = BANKNOT.find(q => q[0] === d) || BANKNOT[0], c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.scale(W / 512, H / 248);
+  const q = g.createLinearGradient(0, 0, 512, 248); q.addColorStop(0, '#f6f1e4'); q.addColorStop(.35, a); q.addColorStop(.7, '#f3ecdc'); q.addColorStop(1, a); g.fillStyle = q; g.fillRect(0, 0, 512, 248);
+  g.lineWidth = .7; for (let k = 0; k < 26; k++) { g.strokeStyle = b; g.globalAlpha = .17; g.beginPath(); for (let x = 0; x <= 512; x += 8) { const y = 124 + Math.sin(x * .021 + k * .24) * (30 + k * 3.2) * Math.cos(k * .13); x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } g.globalAlpha = 1;
+  for (let k = 0; k < 18; k++) { g.strokeStyle = b; g.globalAlpha = .3; g.beginPath(); for (let t = 0; t <= 6.3; t += .05) { const r = 46 + 16 * Math.sin(t * 9 + k * .35), x = 372 + Math.cos(t) * r * 1.25, y = 122 + Math.sin(t) * r; t ? g.lineTo(x, y) : g.moveTo(x, y); } g.closePath(); g.stroke(); } g.globalAlpha = 1;
+  // portre: gözlüklü, bıyıklı usta silueti
+  g.save(); g.translate(150, 132); g.fillStyle = '#f7f2e6'; g.beginPath(); g.ellipse(0, 0, 74, 92, 0, 0, 7); g.fill(); g.strokeStyle = b; g.lineWidth = 3; g.stroke(); g.clip(); g.fillStyle = b; g.globalAlpha = .9; g.beginPath(); g.moveTo(-74, 100); g.bezierCurveTo(-66, 34, -30, 44, -18, 30); g.lineTo(18, 30); g.bezierCurveTo(30, 44, 66, 34, 74, 100); g.fill(); g.globalAlpha = 1; const f = g.createLinearGradient(-30, 0, 34, 0); f.addColorStop(0, '#f1e4cf'); f.addColorStop(1, a); g.fillStyle = f; g.beginPath(); g.ellipse(0, -14, 32, 42, 0, 0, 7); g.fill(); g.fillStyle = b; g.beginPath(); g.moveTo(-34, -20); g.bezierCurveTo(-42, -74, 42, -74, 34, -20); g.bezierCurveTo(26, -48, -24, -50, -34, -20); g.fill(); g.beginPath(); g.moveTo(-20, 8); g.bezierCurveTo(-8, -4, 8, -4, 20, 8); g.bezierCurveTo(8, 15, -8, 15, -20, 8); g.fill(); g.lineWidth = 2.4; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 13, -18, 9, 0, 7); g.stroke(); g.beginPath(); g.arc(s * 13, -17, 2, 0, 7); g.fill(); } g.beginPath(); g.moveTo(-4, -18); g.lineTo(4, -18); g.stroke(); for (let y = -90; y < 92; y += 3.4) { g.strokeStyle = b; g.globalAlpha = .13; g.lineWidth = 1; g.beginPath(); g.moveTo(-74, y); g.lineTo(74, y + 8); g.stroke(); } g.restore();
+  // yıldırım amblemi
+  g.save(); g.translate(372, 122); g.fillStyle = b; g.beginPath(); g.moveTo(14, -44); g.lineTo(-22, 8); g.lineTo(-2, 8); g.lineTo(-13, 46); g.lineTo(24, -10); g.lineTo(3, -10); g.closePath(); g.fill(); g.restore();
+  g.fillStyle = b; g.font = `800 62px ${yild}`; g.textAlign = 'right'; g.fillText(v, 498, 232); g.textAlign = 'left'; g.font = `800 34px ${yild}`; g.fillText(v, 14, 38); g.font = `700 17px ${yild}`; g.fillText('VOLTKAN OYUN PARASI', 236, 30); g.font = `600 13px ${yild}`; g.fillText('NEON VARDİYA · geçer akçe değildir', 236, 48); g.fillText(`VK ${v}${String(v * 7919 % 99991).padStart(5, '0')}`, 236, 232);
+  const h = g.createLinearGradient(262, 0, 286, 248); ['#bfe9ff', '#ffd0f0', '#fff3b8', '#c4ffd8', '#bfd4ff'].forEach((x, i) => h.addColorStop(i / 4, x)); g.fillStyle = h; g.globalAlpha = .85; g.fillRect(258, 56, 17, 156); g.globalAlpha = .5; g.fillStyle = b; g.font = `700 11px ${yild}`; for (let y = 72; y < 210; y += 22) g.fillText('V', 263, y); g.globalAlpha = 1; g.strokeStyle = b; g.lineWidth = 5; g.strokeRect(5, 5, 502, 238); return c;
+}
+const url = {}; export const paraResim = d => url[d] ||= banknot(d, 256, 124).toDataURL('image/webp', .86);
+export function boz(n) { const o = []; n = Math.round(n); for (const [v] of BANKNOT) while (n >= v && o.length < 9) { o.push(v); n -= v; } return o; }
+
+export class Para {
+  constructor(g) {
+    this.g = g; this.fly = []; this.ac = 0; this.t = 0; this.kalan = 0; this.tut = 0; this.top = 0;
+    this.mat = {}; for (const [v] of BANKNOT) { const t = new T.CanvasTexture(banknot(v)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; this.mat[v] = new T.MeshStandardMaterial({ map:t, color:0xc9c9c9, roughness:.8, side:T.DoubleSide }); }
+    this.gn = new T.PlaneGeometry(.15, .073, 10, 1); this.gc = new T.CylinderGeometry(.0125, .0125, .0022, 22); M.altinP ||= new T.MeshStandardMaterial({ color:0xd8ac4a, roughness:.24, metalness:1 }); M.gumusP ||= new T.MeshStandardMaterial({ color:0xd4d8de, roughness:.22, metalness:1 });
+    this.kur();
+  }
+  kur() { // çekmece: banknot gözleri ve bozukluk kapları
+    const g = this.dr = new T.Group(), k = new Kit(); k.box('black', .36, .012, .4, 0, -.032, 0, .003).box('darksteel', .014, .085, .425, .185, 0, 0, .004).box('black', .006, .06, .4, -.178, -.005, 0, 0); for (const z of [-.2, .2]) k.box('black', .36, .06, .006, 0, -.005, z, 0); for (const z of [-.1, 0, .1]) k.box('black', .215, .045, .004, -.07, -.008, z, 0); k.box('black', .004, .05, .4, .04, -.006, 0, 0); for (const z of [-.133, -.066, 0, .066, .133]) k.box('black', .13, .04, .003, .107, -.012, z, 0); k.cyl('chrome', .007, .007, .006, .194, .012, 0, 16, 0, 0, Math.PI / 2); g.add(k.group());
+    this.deste = [50, 100, 20, 200].map((v, i) => { const m = new T.Mesh(new T.BoxGeometry(.155, 1, .076), [0, 1, 2, 3, 4, 5].map(q => q === 2 ? this.mat[v] : (this.kn ||= new T.MeshStandardMaterial({ color:0xe6ddc8, roughness:.9 })))); m.position.set(-.07, -.02, -.15 + i * .1); m.scale.set(.98, .01, 1.05); m.castShadow = true; g.add(m); const s = new T.Mesh(new T.BoxGeometry(.05, .003, .012), M.darksteel); s.position.set(.012, .012, m.position.z); g.add(s); m.kl = s; return m; });
+    const n = 46, cm = this.cm = new T.InstancedMesh(this.gc, M.altinP, n), cg = new T.InstancedMesh(this.gc, M.gumusP, n), m = new T.Matrix4(), e = new T.Euler(); for (const [im, z0] of [[cm, -1], [cg, 1]]) { for (let i = 0; i < n; i++) { const s = i * 7919 % 97 / 97, u = i * 104729 % 89 / 89; im.setMatrixAt(i, m.makeRotationFromEuler(e.set((s - .5) * .7, 0, (u - .5) * .7)).setPosition(.075 + s * .07, -.022 + (i / n) * .017, z0 * (.036 + (i % 3) * .064) + (u - .5) * .036)); } g.add(im); }
+    this.x0 = 2.75; g.position.set(this.x0, 1.13, -2);
+    this.ek = document.createElement('canvas'); this.ek.width = 256; this.ek.height = 96; this.et = new T.CanvasTexture(this.ek); this.et.colorSpace = T.SRGBColorSpace; const em = new T.Mesh(new T.PlaneGeometry(.19, .071), new T.MeshBasicMaterial({ map:this.et })); em.position.set(2.585, 1.36, -2.26); em.rotation.set(0, -Math.PI / 2, 0); this.ekm = em; this.yaz('HOŞ GELDİNİZ', '');
+  }
+  yaz(a, b) { const g = this.ek.getContext('2d'); g.fillStyle = '#071a20'; g.fillRect(0, 0, 256, 96); g.fillStyle = '#7ff0ff'; g.shadowColor = '#2ad0f0'; g.shadowBlur = 8; g.font = `700 ${b ? 26 : 36}px ${yild}`; g.textAlign = 'center'; g.fillText(a, 128, b ? 32 : 60); if (b) { g.font = `800 52px ${yild}`; g.fillText(b, 128, 82); } g.shadowBlur = 0; this.et.needsUpdate = true; }
+  // müşteri öder: banknotlar elinden kasaya uçar
+  ode(e) {
+    const S = this.g.sim.S; if (this.g.mode === 'title') return; this.yaz(e.card ? 'KARTLA ÖDENDİ' : 'TEŞEKKÜRLER', tl(e.n)); this.bek = 5; if (!this.g.inWs) this.g.ui.fl.push({ x:2.7, y:1.62, z:-2, t:0, s:`+${tl(e.n)}`, c:'para' }); this.pop(e.n, e.card);
+    if (e.card) { A.sfx('ok'); return; } this.ac = 2.4; A.sfx('cekmece'); const L = boz(e.n).slice(0, 7), p = [e.x + .22, 1.12, e.z]; L.forEach((v, i) => { const m = new T.Mesh(this.gn.clone(), this.mat[v]); m.castShadow = true; m.visible = false; this.g.w.scene.add(m); this.fly.push({ m, t:-i * .11, p, q:[2.93, 1.14, -2.15 + (i % 4) * .1], s:Math.random() * 6 }); }); for (let i = 0; i < 4; i++) { const m = new T.Mesh(this.gc, i % 2 ? M.altinP : M.gumusP); m.visible = false; this.g.w.scene.add(m); this.fly.push({ m, t:-.25 - i * .07, p, q:[3.05, 1.13, -2.1 + i * .06], s:Math.random() * 6, c:1 }); } setTimeout(() => A.sfx('para'), 160); setTimeout(() => A.sfx('bozuk'), 620);
+  }
+  // sağ üstteki para göstergesine düşen küçük kart
+  pop(n, card) { const h = $('stat'); if (!h || $('hud').hidden) return; const e = document.createElement('div'), L = boz(Math.abs(n)).slice(0, 3); e.className = 'ppop' + (n < 0 ? ' eksi' : ''); e.innerHTML = `<span>${card ? '<i class="kart"></i>' : L.map((v, i) => `<img src="${paraResim(v)}" alt="" style="--i:${i}">`).join('')}</span><b>${n < 0 ? '−' : '+'}${tl(Math.abs(n))}</b>`; let k = $('ppops'); if (!k) { k = document.createElement('div'); k.id = 'ppops'; $('hud').append(k); } k.append(e); while (k.children.length > 4) k.firstChild.remove(); setTimeout(() => e.remove(), 2600); }
+  update(dt) {
+    const g = this.g, r = g.w.room; if (this.dr.parent !== r) r.add(this.dr, this.ekm); if (this.bek > 0 && (this.bek -= dt) <= 0) this.yaz('HOŞ GELDİNİZ', ''); this.ac = Math.max(0, this.ac - dt); const h = this.ac > .3 ? 1 : 0; this.dx = (this.dx || 0) + (h - (this.dx || 0)) * Math.min(1, dt * (h ? 9 : 6)); this.dr.position.x = this.x0 + this.dx * .3; this.dr.visible = this.dx > .01;
+    const m = Math.max(0, g.sim.S.money || 0); if (Math.abs(m - this.kalan) > 20) { this.kalan = m; [.9, 1.1, .7, 1.3].forEach((k, i) => { const y = Math.min(.05, .004 + Math.log10(1 + m / 180) * .0125 * k), d = this.deste[i]; d.scale.y = y; d.position.y = -.026 + y / 2; d.kl.position.y = -.024 + y; }); }
+    for (const f of this.fly) { f.t += dt * 1.55; const k = Math.max(0, Math.min(1, f.t)); f.m.visible = f.t > 0; if (k <= 0) continue; const e = k * k * (3 - 2 * k), o = f.m; o.position.set(f.p[0] + (f.q[0] - f.p[0]) * e, f.p[1] + (f.q[1] - f.p[1]) * e + Math.sin(k * Math.PI) * .32, f.p[2] + (f.q[2] - f.p[2]) * e); o.rotation.set(-1.5 * e + Math.sin(k * 9 + f.s) * .5 * (1 - e), f.s * (1 - e) + (f.c ? k * 14 : 0), Math.cos(k * 8 + f.s) * .5 * (1 - e)); if (!f.c) { const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, Math.sin(a.getX(i) * 28 + k * 16 + f.s) * .009 * (1 - e)); a.needsUpdate = true; } }
+    this.fly = this.fly.filter(f => { if (f.t < 1) return true; f.m.removeFromParent(); if (!f.c) f.m.geometry.dispose(); return false; });
+  }
+}

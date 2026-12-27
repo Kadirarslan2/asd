@@ -32,7 +32,7 @@ Object.assign(P, {
   vida(id, k) { const p = this.place(id), q = p.par[k]; if (q && q.b < this.nv(p, k)) { q.b++; return true; } },
   kablo(id, k) { const p = this.place(id), q = p.par[k]; if (q && q.c < IST[p.k].S[k].c.length) { q.c++; return true; } },
   istBitir(id, staff) { // sistemi çalıştır
-    const p = this.place(id); if (!this.istOk(p)) return 'Sıkılmamış vida ya da takılmamış kablo var'; const yeni = !p.done; p.on = p.done = true; p.tier = this.istTier(p); p.cond = Math.max(p.cond || 0, 96); p.dirt ||= 0; if (p.broken === 'bolt') this.repair(id, staff ? 1 : undefined); p.broken = null; if (yeni) { if (!staff) this.elle('montaj'); this.addXp(60); this.addRep(1); this.track('ist', 1); this.note(`${D.PLACE[p.k].ad} hazır: ${D.tierName(Math.round(p.tier))} sınıfı, saati ${Math.round(this.rateOf(p.k, p.tier))} ₺.`, 'good'); } this.emit('layout'); this.emit('sfx', { s:'goal' }); return null;
+    const p = this.place(id); if (!this.istOk(p)) return 'Sıkılmamış vida ya da takılmamış kablo var'; const yeni = !p.done; p.on = p.done = true; p.tier = this.istTier(p); p.cond = Math.max(p.cond || 0, 96); p.dirt ||= 0; if (p.broken === 'bolt') this.repair(id, staff ? 1 : undefined); p.broken = null; if (yeni) { if (!staff) this.elle('montaj'); this.addXp(60); this.addRep(1); this.track('ist', 1); this.note(`${D.PLACE[p.k].ad} hazır: ${D.tierName(Math.round(p.tier))} sınıf, saati ${Math.round(this.rateOf(p.k, p.tier))} ₺.`, 'good'); } this.emit('layout'); this.emit('sfx', { s:'goal' }); return null;
   },
   rateOf(k, t) { return this.rate(t) * (IST[k]?.carp || 1) * (k === 'rig' ? this.mod('pist') : 1); },
   no(p) { if (!p) return ''; return p.k === 'pc' ? `${this.pcs.indexOf(p) + 1} numara` : `${IST[p.k].kisa} ${this.S.places.filter(x => x.k === p.k).indexOf(p) + 1}`; },
@@ -63,7 +63,7 @@ wrap('powerCost', function (o) { return o() + Math.round(this.seats.filter(p => 
 
 // ---------- müşteri: konsol ve pist isteyenler ----------
 wrap('spawn', function (o, q = {}) {
-  const c = o(q); if (!c || c.reg) return c; const S = this.S, wait = S.queue.map(i => this.cust(i)).filter(x => x && x !== c && x.kind === 'in'), W = [['pc', this.pcs.length]]; for (const k in IST) { const f = S.places.filter(p => p.k === k && p.on && !p.broken), n = f.filter(p => !p.cust).length - wait.filter(x => x.plat === k).length; if (n > 0) W.push([k, n * 2.4]); } const k = this.weighted(W, w => w[1])[0]; if (k === 'pc') return c;
+  const c = o(q); if (!c || c.reg || q.fix) return c; const S = this.S, wait = q.fix ? [] : S.custs.filter(x => x !== c && x.state === 'bak'), W = [['pc', this.pcs.length]]; for (const k in IST) { const f = S.places.filter(p => p.k === k && p.on && !p.broken), n = f.filter(p => !p.cust).length - wait.filter(x => x.plat === k).length; if (n > 0) W.push([k, n * 2.4]); } const k = this.weighted(W, w => w[1])[0]; if (k === 'pc') return c;
   const I = IST[k], T = D.TYPES[c.type], G = S.games.filter(g => I.genres.includes(g.genre)); if (!G.length) return c; c.plat = k; c.game = this.weighted(G, g => g.hype * (g.own ? 1 : .4)).id; c.mins = Math.round(this.R(...I.mins) * this.mod('mins')); c.need = Math.max(.5, +(.6 + T.need * .4 + S.rep / 110 + S.lvl * .05).toFixed(1)); c.willLoud = c.willLoud && this.chance(.5); return c;
 });
 P.freePCs = function (c) { const k = c?.plat || 'pc'; return this.S.places.filter(p => p.k === k && (k === 'pc' || p.on) && !p.cust && !p.broken); };

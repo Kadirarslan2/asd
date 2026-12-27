@@ -23,13 +23,13 @@ Object.assign(P, {
   oneri() { return ONERI.find(k => !this.acik(k) && AGAC[k].on.some(q => this.dolu(q)) && this.S.lvl >= AGAC[k].lvl) || null; },
   kilit(x) { return !this.acik(x.nd) ? `Ağaçta: ${AGAC[x.nd].ad}` : this.S.lvl < (x.lvl || 1) ? `${x.lvl}. seviye` : null; },
   // ---------- menü ve talep ----------
-  urunAcik(k) { return this.acik(D.ITEMS[k].nd); },
+  urunAcik(k) { const i = D.ITEMS[k]; return i.nd === 'kok' || this.kd(i.nd) >= (i.nk || 1); },
   menude() { const S = this.S, m = S.places.some(p => p.k === 'mutfak'); return Object.keys(D.ITEMS).filter(k => this.urunAcik(k) && !S.kapali?.[k] && D.ITEMS[k].src !== 'ham' && (D.ITEMS[k].src !== 'mutfak' || m)); },
   fiyat(k) { return Math.max(1, Math.round(D.ITEMS[k].price * this.foodMul(k))); },
   talep(r, tip) { r *= DUYAR[tip] || 1; return r <= 1 ? 1 + (1 - r) * 1.6 : Math.exp(-2.1 * (r - 1) - 1.4 * (r - 1) ** 2); },
   ilgi(k) { const S = this.S, i = D.ITEMS[k], W = D.WEATHER[S.weather], sic = W.t >= 26 ? 1 : W.t <= 12 ? -1 : 0, m = S.min; let w = i.ilgi; if (i.tip === 'soguk') w *= 1 + sic * .45; if (i.tip === 'sicak') w *= 1 - sic * .5; if (i.tip === 'ye' && i.tok > 30) w *= m > 720 && m < 870 || m > 1080 && m < 1230 ? 1.7 : .8; if (k === 'enerji' && m > 1200) w *= 1.8; return w; },
   siparis(c) { // müşteri menüye bakar: fiyat ucuzsa sık, pahalıysa nadir ister
-    const S = this.S, L = this.menude().filter(k => !c.menu || D.ITEMS[k].tip === c.menu); if (!L.length) return null; let a = 0, b = 0; const w = {}; for (const k of L) { const g = this.ilgi(k); w[k] = g * this.talep(S.food[k] || 1, c.type); a += g; b += w[k]; } const t = b / a; c.menu = null; c.nextOrd /= cl(t, .6, 1.5) * (1 + Math.min(12, L.length) * .025) * (this.acik('qr') ? 1.25 : 1);
+    const S = this.S, L = this.menude().filter(k => !c.menu || D.ITEMS[k].tip === c.menu); if (!L.length) return null; let a = 0, b = 0; const w = {}; for (const k of L) { const g = this.ilgi(k); w[k] = g * this.talep(S.food[k] || 1, c.type); a += g; b += w[k]; } const t = b / a; c.menu = null; c.nextOrd /= cl(t, .6, 1.5) * (1 + Math.min(12, L.length) * .025) * 1;
     if (this.rnd() > cl(t * 1.15, .05, 1)) return null; return this.weighted(L, k => w[k]);
   },
   menuAyar(k) { const S = this.S; S.kapali ||= {}; if (S.kapali[k]) delete S.kapali[k]; else S.kapali[k] = 1; this.emit('menu'); },
@@ -64,8 +64,8 @@ wrap('newGame', function (o, n, d, t) { o(n, d, t); const S = this.S; S.stock = 
 wrap('addXp', function (o, n) { const l = this.S.lvl; o(n * (this.S.tok > 70 && this.S.sivi > 70 ? 1.05 : 1)); this.S.sp += this.S.lvl - l; });
 wrap('legs', function (o) { return o() * [1, .86, .66][this.halim()]; });
 wrap('handSpeed', function (o) { return o() * [1, 1.15, 1.45][this.halim()]; });
-wrap('handCap', function (o) { return o() + (this.acik('tasima') ? 1 : 0); });
-wrap('staffCap', function (o) { return o() + (this.acik('kadro') ? 2 : 0); });
+wrap('handCap', function (o) { return o() + this.kd('tasima'); });
+wrap('staffCap', function (o) { return o() + this.kd('kadro'); });
 wrap('acikKol', function (o, r) { return this.acik('ekip') && (r !== 'asci' || this.S.places.some(p => p.k === 'mutfak')) && o(r); });
 wrap('egit', function (o, id) { return this.acik('egitim') ? o(id) : 'Önce ağaçtan “Eğitim” açılmalı'; });
 wrap('jobCap', function (o) { return this.acik('atolye') ? o() : 0; });
@@ -78,16 +78,16 @@ wrap('hizmet', function (o, k, id) { const e = o(k, id); if (e) return e; const 
 wrap('grab', function (o, src) { const S = this.S; if (src !== 'mutfak') return o(src); const c = this.pending('mutfak').find(c => S.hazir?.[c.order.item] > 0); if (!c) return 'Tabakta hazır yemek yok'; if (S.hands.length >= this.handCap()) return 'Ellerin dolu'; S.hazir[c.order.item]--; S.hands.push(c.order.item); this.emit('hands'); this.emit('tava'); this.emit('sfx', { s:'serve' }); return null; });
 wrap('deliver', function (o, id, st) {
   const S = this.S, c = this.cust(id), it = c?.order?.item, r = o(id, st); if (!r || !it) return r; const q = (S.food[it] || 1) * (DUYAR[c.type] || 1), i = D.ITEMS[it]; if (q > 1.35) { c.mood -= 5; if (this.chance(.5)) this.emit('float', { id:c.id, txt:'Biraz pahalıymış…' }); } else if (q < .85) c.mood += 3; if (i.src === 'mutfak') c.mood += 4; S.satis ||= {}; const s = S.satis[it] ||= [0, 0]; s[0]++; s[1] += this.fiyat(it);
-  if (this.acik('kombo') && i.tip === 'ye' && i.tok > 30 && this.chance(.62)) { c.menu = 'soguk'; c.nextOrd = this.R(1, 5); } if (i.src === 'mutfak' && !st && S.usta > 0) { S.usta--; c.mood += 5; this.emit('float', { id:c.id, txt:'Tam kıvamında!' }); } return r;
+  if (this.acik('kombo') && i.tip === 'ye' && i.tok > 30 && this.chance(.2 + .15 * this.kd('kombo'))) { c.menu = 'soguk'; c.nextOrd = this.R(1, 5); } if (i.src === 'mutfak' && !st && S.usta > 0) { S.usta--; c.mood += 5; this.emit('float', { id:c.id, txt:'Tam kıvamında!' }); } return r;
 });
 wrap('dawn', function (o, first) {
-  const S = this.S; o(first); S.tava = []; S.satis1 = S.satis || {}; S.satis = {}; for (const k in S.hazir) { S.stock[k] = (S.stock[k] || 0) + S.hazir[k]; } S.hazir = {}; if (first) return; const t = this.acik('kahvalti') ? 92 : 62; S.tok = Math.max(S.tok, t); S.sivi = Math.max(S.sivi, t); const L = [], f = this.acik('sogukz') ? .06 : .13; for (const k in S.stock) if (D.ITEMS[k]?.taze && S.stock[k] > 3) { const n = Math.round(S.stock[k] * f); if (n) { S.stock[k] -= n; L.push(`${n} ${D.ITEMS[k].ad.toLocaleLowerCase('tr')}`); } } if (L.length) this.note(`Bayatladığı için atıldı: ${L.slice(0, 3).join(', ')}${L.length > 3 ? '…' : ''}`, 'bad');
+  const S = this.S; o(first); S.tava = []; S.satis1 = S.satis || {}; S.satis = {}; for (const k in S.hazir) { S.stock[k] = (S.stock[k] || 0) + S.hazir[k]; } S.hazir = {}; if (first) return; const t = 62 + 6 * this.kd('kahvalti'); S.tok = Math.max(S.tok, t); S.sivi = Math.max(S.sivi, t); const L = [], f = .13 * (1 - .2 * this.kd('sogukz')); for (const k in S.stock) if (D.ITEMS[k]?.taze && S.stock[k] > 3) { const n = Math.round(S.stock[k] * f); if (n) { S.stock[k] -= n; L.push(`${n} ${D.ITEMS[k].ad.toLocaleLowerCase('tr')}`); } } if (L.length) this.note(`Bayatladığı için atıldı: ${L.slice(0, 3).join(', ')}${L.length > 3 ? '…' : ''}`, 'bad');
 });
 wrap('step', function (o, dt) {
   const S = this.S; if (!S || (S.phase !== 'open' && S.phase !== 'closing')) return o(dt); const m0 = S.min; o(dt); const dm = Math.max(0, Math.min(5, S.min - m0)), sic = D.WEATHER[S.weather].t >= 28 ? 1.35 : 1;
-  const a = this.halim(); S.tok = Math.max(0, S.tok - dm * .098 * (this.acik('kahvalti') ? .5 : 1)); S.sivi = Math.max(0, S.sivi - dm * .135 * sic * (this.acik('termos') ? .5 : 1)); const b = this.halim(); if (b > a) { this.emit('sfx', { s:'gurul' }); const y = S.tok < S.sivi; this.note(b === 1 ? (y ? 'Karnın acıktı. Bir şeyler ye.' : 'Susadın. Bir bardak su iç.') : (y ? 'Açlıktan elin ayağın titriyor!' : 'Susuzluktan başın dönüyor!'), 'bad'); }
+  const a = this.halim(); S.tok = Math.max(0, S.tok - dm * .098 * (1 - .1 * this.kd('kahvalti'))); S.sivi = Math.max(0, S.sivi - dm * .135 * sic * (1 - .1 * this.kd('termos'))); const b = this.halim(); if (b > a) { this.emit('sfx', { s:'gurul' }); const y = S.tok < S.sivi; this.note(b === 1 ? (y ? 'Karnın acıktı. Bir şeyler ye.' : 'Susadın. Bir bardak su iç.') : (y ? 'Açlıktan elin ayağın titriyor!' : 'Susuzluktan başın dönüyor!'), 'bad'); }
   if (Math.min(S.tok, S.sivi) <= 0) { S.bay = (S.bay || 0) + dm; if (S.bay > 45) { this.pay(180, 'Sağlık', true); this.addRep(-1); S.tok = Math.max(S.tok, 45); S.sivi = Math.max(S.sivi, 45); S.bay = 0; this.emit('bayil'); this.note('Bayıldın. Eczacı serum taktı: 180 ₺.', 'bad'); } }
-  for (const q of S.tava) { const t = q.t; q.t += dt / D.ITEMS[q.it].make / this.handSpeed(); if (t < 1 && q.t >= 1) this.emit('sfx', { s:'hazir' }); if (t < 1.9 && q.t >= 1.9) { this.emit('sfx', { s:'bad' }); this.note(`${D.ITEMS[q.it].ad} yandı!`, 'bad'); this.emit('tava'); } }
+  for (const q of S.tava) { const t = q.t; q.t += dt / D.ITEMS[q.it].make / this.handSpeed() / this.mod('pisir'); if (t < 1 && q.t >= 1) this.emit('sfx', { s:'hazir' }); if (t < 1.9 && q.t >= 1.9) { this.emit('sfx', { s:'bad' }); this.note(`${D.ITEMS[q.it].ad} yandı!`, 'bad'); this.emit('tava'); } }
 });
 wrap('buyDecor', function (o, k, ...a) { const l = this.kilit(D.PLACE[k]); return l && !D.PLACE[k].dk ? l : o(k, ...a); });
 // ---------- aşçı ----------

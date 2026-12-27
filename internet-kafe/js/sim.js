@@ -6,7 +6,7 @@ export const MIN_PER_SEC = 1.6, OPEN = 540, CLOSE = 1440;
 export const COUNTER = [2.3, -3.6, 3.0, -.3], BAR = [5.35, -3.7, 6, -.3];
 export const POS = { tea:[4.95,-1.0], grill:[4.95,-1.75], shelf:[4.95,-2.5], fridge:[4.95,-3.25], fuse:[5.45,-4.05], router:[5.45,-4.7], post:[3.5,-2.0], boxes:[-1.75,-.75], guard:[-1.1,-1.3] };
 const QUEUE = [[1.8,-2],[1.8,-2.85],[1.7,-3.65],[.95,-4.05],[.15,-4.05],[-.55,-3.7]];
-const ADD = new Set(['mood','tier','late','need','heat']);
+const ADD = new Set(['mood','tier','late','need','heat','servisK']);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const rot = (r, x, z) => [[x, z], [z, -x], [-x, -z], [-z, x]][r & 3];
 
@@ -166,8 +166,8 @@ export class Sim {
     const gs = S.games.filter(g => T.genres.includes(g.genre)), game = this.weighted(gs.length ? gs : S.games, g => g.hype * (g.own ? 1 : .55)); const side = this.chance(.5) ? -1 : 1;
     const c = { id:this.id(), look:reg ? reg.look : this.pick(looks), fem, name:reg ? reg.ad : `${this.pick(fem ? D.F_NAMES : D.M_NAMES)} ${this.pick(D.SURNAMES)}`, type, game:game.id, need:Math.max(.5, +(game.req + T.need * .5 + this.mod('need') + S.rep / 160).toFixed(1)), mins:Math.round(this.R(...T.mins) * this.mod('mins')), mood:clamp(66 + this.mod('mood') + this.comfort() * .25 + this.R(-6, 6), 20, 96), pat:T.pat * this.mod('patience') * (1 + .1 * this.perk('sabir')) * (1 + .12 * S.places.filter(p => p.k === 'sofa').length), wait:0, state:'walk', x:side * 13, z:this.R(1.7, 2.3), h:0, sp:this.R(1.15, 1.45), st:null, tab:0, order:null, orders:0, kind:'in', reg:opt.reg || null, side };
     if (!reg) { if (S.tday > 2 && this.chance(.035 * this.mod('thief') * (1 - .35 * this.up('cam')))) c.thief = true; if (S.tday > 1 && this.chance(.045 * this.mod('loud') * (1 - .2 * this.up('sound')))) c.willLoud = true; if (S.tday > 1 && this.chance(.06)) c.enc = Math.floor(this.rnd() * D.ENCOUNTERS.length); }
-    if (S.queue.length >= QUEUE.length) return null;
-    S.custs.push(c); S.queue.push(c.id); this.goQueue(c); return c;
+    if (opt.fix ? S.queue.length >= QUEUE.length : this.bakan().length >= 7) return null;
+    S.custs.push(c); if (opt.fix) { c.kind = 'fix'; S.queue.push(c.id); this.goQueue(c); } else this.girer(c); return c;
   }
   goQueue(c) { const q = QUEUE[Math.min(this.S.queue.indexOf(c.id), QUEUE.length - 1)]; c.state = 'queue'; c.qi = this.S.queue.indexOf(c.id); this.go(c, q[0], q[1]); }
   go(c, x, z) { c.goal = [x, z]; this.repath(c); }
@@ -212,7 +212,7 @@ export class Sim {
   dropHands() { const S = this.S; for (const i of S.hands) S.stock[i] = (S.stock[i] || 0) + 1; S.hands = []; this.emit('hands'); }
   deliver(cid, staff) {
     const S = this.S, c = this.cust(cid); if (!c?.order) return false; const it = c.order.item; if (!staff) { const i = S.hands.indexOf(it); if (i < 0) return false; S.hands.splice(i, 1); this.emit('hands'); }
-    c.tab += D.ITEMS[it].price * this.foodMul(it); c.mood += c.order.t < 25 ? 9 : 4; c.order = null; c.eat = 14; c.item = it; c.orders++; S.stats.orders++; S.today.orders++; this.track('order', 1); this.trial('order'); this.addXp(4); this.emit('sfx', { s:'serve' }); if (!staff) this.tut('order'); return true;
+    c.tab += D.ITEMS[it].price * this.foodMul(it); c.mood += (c.order.t < 25 ? 9 : 4) + this.mod('servisK'); c.order = null; c.eat = 14; c.item = it; c.orders++; S.stats.orders++; S.today.orders++; this.track('order', 1); this.trial('order'); this.addXp(4); this.emit('sfx', { s:'serve' }); if (!staff) this.tut('order'); return true;
   }
   foodMul(it) { return (this.S.food[it] || 1) * this.mod('food') * (1 + .04 * (this.S.lvl - 1)) * (1 + .25 * (this.mod('spend') - 1)); }
   clean(id) { const S = this.S, l = S.litter.find(x => x.id === id); if (!l) return; S.litter = S.litter.filter(x => x !== l); S.stats.cleaned++; this.track('clean', 1); this.addXp(2); this.emit('sfx', { s:'sweep' }); if (S.inspect) S.inspect.n--; }
@@ -304,9 +304,9 @@ export class Sim {
   // ---------- ana adım ----------
   step(dt) {
     const S = this.S; if (!S || (S.phase !== 'open' && S.phase !== 'closing')) return; const dm = dt * MIN_PER_SEC; S.min += dm; S.buffs = S.buffs.filter(b => b.until > S.min);
-    const end = this.closeAt(); if (S.phase === 'open' && S.min >= end) { S.phase = 'closing'; S.min = end; for (const c of [...S.custs]) if (c.state === 'play') c.left = Math.min(c.left, this.R(1, 14)); else if (c.kind !== 'out' && c.state === 'queue') { this.leaveQueue(c); this.exit(c, null); } this.note('Kapanış saati. Son hesaplar kapanıyor.'); this.emit('phase'); }
+    const end = this.closeAt(); if (S.phase === 'open' && S.min >= end) { S.phase = 'closing'; S.min = end; for (const c of [...S.custs]) if (c.state === 'play') c.left = Math.min(c.left, this.R(1, 14)); else if (c.kind !== 'out' && (c.state === 'queue' || c.state === 'bak')) { this.leaveQueue(c); this.exit(c, null); } this.note('Kapanış saati. Son hesaplar kapanıyor.'); this.emit('phase'); }
     if (S.phase === 'open') {
-      S.spawnAcc += this.lambda() * dm / 60; const lim = S.min < end - 60; while (S.spawnAcc >= 1) { S.spawnAcc -= this.R(.7, 1.3); if (lim) { const r = this.dueReg(); if (r) this.spawn({ reg:r }); else if (S.queue.length < 5) this.spawn(); } } if (S.group > 0 && this.chance(dt * .8)) { S.group--; this.spawn(); }
+      S.spawnAcc += this.lambda() * dm / 60; const lim = S.min < end - 60; while (S.spawnAcc >= 1) { S.spawnAcc -= this.R(.7, 1.3); if (lim) { const r = this.dueReg(); if (r) this.spawn({ reg:r }); else if (this.bakan().length < (this.freePCs().length ? 6 : 3)) this.spawn(); } } if (S.group > 0 && this.chance(dt * .8)) { S.group--; this.spawn(); }
       if (S.min > S.nextEv && !S.event && S.min < end - 90) { S.nextEv = S.min + this.R(170, 330) / this.mod('events'); this.trigger(); }
       if (S.tour && !S.tour.live && S.min >= 1080) { S.tour.live = true; S.group = (S.group || 0) + 4; this.note('Turnuva başladı! Salonu 21.00’e kadar ayakta tut.', 'good'); this.emit('sfx', { s:'goal' }); } if (S.tour?.live && S.min >= 1260) this.endTour();
       if (S.inspect && S.min > S.inspect.until) { const d = this.dirtiness(); S.inspect = null; if (d < 22) { this.addRep(4); this.addXp(30); this.note('Denetim tertemiz geçti. Kapıya onay etiketi yapıştırıldı.', 'good'); } else { const f = Math.round(200 + d * 12); this.pay(f, 'Cezalar', true); this.addRep(-3); this.note(`Denetimden kaldın: ${f} ₺ ceza.`, 'bad'); this.emit('sfx', { s:'bad' }); } }
@@ -319,19 +319,19 @@ export class Sim {
   }
   dueReg() { const S = this.S; if (!this.chance(.3)) return null; const l = D.REGULARS.filter(r => S.tday >= r.day && S.seen[r.id] !== S.tday && !S.custs.some(c => c.reg === r.id) && ((S.regs[r.id] || 0) >= r.steps.length ? this.chance(.25) : S.tday >= (S.seen[r.id] || 0) + 2)); if (!l.length) return null; const r = this.pick(l); if ((S.regs[r.id] || 0) >= r.steps.length) S.seen[r.id] = S.tday; return r.id; }
   custTick(c, dt, dm, dirt, heat, up, louds) {
-    const S = this.S; c.mv = 0;
+    const S = this.S; c.mv = 0; if (c.state === 'bak') return this.bakTick(c, dt); if (c.state === 'kasa') return this.kasaTick(c, dt);
     if (c.state === 'queue') { this.walk(c, dt, c.sp); if (!c.path) c.h = c.qi === 0 ? Math.PI / 2 : 0; c.wait += c.z < 0 ? dt : 0; const lim = 48 * c.pat; if (c.wait > lim * .5) c.mood -= dt * .5; if (c.kind === 'fix' && c.wait > lim * 1.3) this.refuseJob(c.id); else if (c.kind === 'in' && c.wait > lim) { this.leaveQueue(c); this.note(`${c.name} beklemekten sıkıldı ve gitti.`, 'bad'); S.today.lost++; this.exit(c, 1); } else if (c.kind === 'out' && c.wait > lim * 1.6) { this.leaveQueue(c); this.note(`${c.name} parayı bırakıp söylenerek çıktı.`, 'bad'); this.earn(this.bill(c) * .6, 'Masa ücreti'); this.exit(c, 1); } return; }
     if (c.state === 'toSeat') { if (this.walk(c, dt, c.sp)) { const s = this.seat(this.place(c.st)); c.x = s.x; c.z = s.z; c.h = s.r + Math.PI; c.state = 'play'; c.played = 0; c.nextOrd = this.R(8, 40); this.emit('sit', { id:c.id }); } return; }
     if (c.state === 'play') {
       const p = this.place(c.st); if (!p) { this.exit(c, 2); return; } const on = up && S.net && !p.broken; if (c.eat > 0) c.eat -= dt;
-      if (on) { c.played += dm; c.left -= dm; } else c.mood -= dt * (p.broken ? .75 : .45); p.dirt = clamp(p.dirt + dm * .16 * this.mod('litter'), 0, 100); p.cond = clamp(p.cond - dm * .055 * this.mod('fault'), 5, 100);
+      if (on) { c.played += dm; c.left -= dm; } else c.mood -= dt * (p.broken ? .75 : .45); p.dirt = clamp(p.dirt + dm * .16 * this.mod('litter'), 0, 100); p.cond = clamp(p.cond - dm * .055 * this.mod('fault') * this.mod('asin'), 5, 100);
       let dm2 = (dirt > 30 ? (30 - dirt) * .008 : .03) * this.mod('dirtHate') - heat * .22 + (p.dirt > 60 ? -.12 : 0) + (c.fit >= 0 ? .1 : c.fit * .12) + this.comfort() * .002 + this.up('net') * .02; for (const l of louds) if (l !== c) dm2 -= .28 * (1 - .25 * this.up('sound')) / Math.max(1, Math.hypot(l.x - c.x, l.z - c.z) / 2.5); c.mood = clamp(c.mood + dm2 * dt, 0, 100);
       if (on && !p.broken && this.chance(dm / 60 * .05 * (1 + (100 - p.cond) / 22) * this.mod('fault') * (1 - .1 * this.perk('usta')))) { p.broken = this.arizaSec(p); this.emit('layout'); this.emit('sfx', { s:'bad' }); this.note(this.arizaSoz(c, p), 'bad'); this.emit('broken', { id:p.id }); }
       if (c.willLoud && c.played > c.mins * .3 && !c.loud) { c.loud = true; this.emit('loud', { id:c.id }); this.note(`${c.name} bağırıp çağırıyor, çevresi rahatsız.`, 'bad'); }
       if (!c.order && c.left > 12) { c.nextOrd -= dm * this.mod('order'); if (c.nextOrd <= 0) { c.nextOrd = this.R(45, 110); const it = this.siparis(c); if (!it) ; else if (S.stock[it] > 0 || S.hazir?.[it] > 0) { if (S.places.some(p => p.k === 'vending') && D.ITEMS[it].src !== 'tea' && D.ITEMS[it].src !== 'grill' && D.ITEMS[it].src !== 'mutfak' && this.chance(.4)) { S.stock[it]--; this.earn(D.ITEMS[it].price * this.foodMul(it), 'Yiyecek içecek'); } else { c.order = { item:it, t:0 }; this.emit('order', { id:c.id }); } } else { c.mood -= 4; this.emit('float', { id:c.id, txt:`${D.ITEMS[it].ad} kalmamış…` }); S.missed = it; } } }
       if (c.order) { c.order.t += dt; if (c.order.t > 30 * c.pat) c.mood -= dt * .35; if (c.order.t > 80 * c.pat) { c.order = null; c.mood -= 8; for (const s of S.staff) if (s.task?.c === c.id) this.freeTask(s); } }
       if (c.mood <= 4 || (p.broken && c.mood < 22)) { c.played *= .4; this.note(`${c.name} sinirle kalktı.`, 'bad'); this.exit(c, 1); return; }
-      if (c.left <= 0) { c.tier = p.tier; c.pk = p.k; p.cust = null; c.st = null; p.dirt = clamp(p.dirt + this.R(4, 14), 0, 100); const bins = S.places.filter(p => p.k === 'bin').length; if (this.chance((.3 + c.orders * .15) * this.mod('litter') * Math.pow(.88, bins))) this.drop(c.x, c.z); c.order = null; c.exact = false; if (c.thief) { c.state = 'flee'; c.h = 0; this.go(c, c.side * 13, 2); this.emit('thief', { id:c.id }); this.emit('sfx', { s:'alarm' }); this.note(`${c.name} hesabı ödemeden kaçıyor! Kapıda durdur!`, 'bad'); } else { c.kind = 'out'; c.wait = 0; S.queue.push(c.id); this.goQueue(c); } }
+      if (c.left <= 0) { c.tier = p.tier; c.pk = p.k; p.cust = null; c.st = null; p.dirt = clamp(p.dirt + this.R(4, 14), 0, 100); const bins = S.places.filter(p => p.k === 'bin').length; if (this.chance((.3 + c.orders * .15) * this.mod('litter') * Math.pow(.88, bins))) this.drop(c.x, c.z); c.order = null; c.exact = false; if (c.thief) { c.state = 'flee'; c.h = 0; this.go(c, c.side * 13, 2); this.emit('thief', { id:c.id }); this.emit('sfx', { s:'alarm' }); this.note(`${c.name} hesabı ödemeden kaçıyor! Kapıda durdur!`, 'bad'); } else this.kalk(c); }
       return;
     }
     if (c.state === 'flee') { const g = S.staff.find(s => s.role === 'security'); if (g && !c.tried && Math.hypot(g.x - c.x, g.z - c.z) < 1.6) { c.tried = true; if (this.chance(.5 + .08 * g.skill)) return this.catchThief(c.id, true); } const inside = c.z < .3; if (this.walk(c, dt, inside ? 1.7 : 2.7)) { c.gone = true; S.today.lost++; this.note(`${c.name} kaçtı.`, 'bad'); } return; }
