@@ -3,7 +3,7 @@ import * as D from './data.js';
 import { UI } from './ui.js';
 import './ui2.js';
 import { DAL, AGAC, DEPO, PAKET } from './data5.js';
-import { ITEMG } from './gorsel.js';
+import { ITEMG } from './data3.js';
 import * as A from './audio.js';
 import { HALKA } from './data7.js';
 const $ = i => document.getElementById(i), U = UI.prototype, tl = n => Math.round(n).toLocaleString('tr-TR') + ' ₺', wrap = (k, f) => { const o = U[k]; U[k] = function (...a) { return f.call(this, o.bind(this), ...a); }; }, cl = (v, a, b) => Math.max(a, Math.min(b, v));

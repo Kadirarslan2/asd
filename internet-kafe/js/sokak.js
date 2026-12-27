@@ -5,7 +5,7 @@ import * as E from './data2.js';
 import { DUKKAN, HIZMET, MULAKAT } from './data3.js';
 import { YOL } from './mahalle.js';
 import { shot } from './parcalar.js';
-import { ITEMG } from './gorsel.js';
+import { ITEMG } from './data3.js';
 import * as A from './audio.js';
 const $ = i => document.getElementById(i), tl = n => Math.round(n).toLocaleString('tr-TR') + ' ₺', esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const por = l => `assets/cizim/k_${l}.webp`;

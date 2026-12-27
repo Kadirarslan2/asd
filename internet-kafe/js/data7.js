@@ -1,7 +1,6 @@
 // Büyük gelişim ağacı (8 dal, halka halka), görev şartları ve müzik türleri. Veri dosyası: burada kural yok.
 import * as D from './data.js';
 import { DAL, AGAC, ONERI } from './data5.js';
-import './data6.js';
 
 // ---------- dallar ----------
 Object.assign(DAL.mutfak, { ad:'Mutfak ve büfe' }); DAL.tek = { ad:'Teknoloji', c:'#0a7ea8' }; DAL.is = { ad:'İşletme', c:'#b07a00' };

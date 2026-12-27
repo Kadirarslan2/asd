@@ -2,8 +2,9 @@
 import * as D from './data.js';
 import { Sim, POS } from './sim.js';
 import { DEPO, AGAC } from './data5.js';
-import { DEM, POSET, ARABA, YUVA, CAM, SIVI } from './data6.js';
-import { CELL, NX } from './nav.js';
+import { DEM, POSET, ARABA, YUVA, CAM, SIVI, ALET } from './data5.js';
+import { CELL, NX } from './sim.js';
+import { UPG_ND, ROL_ND, MUZIK } from './data7.js';
 import './sim5.js';
 const P = Sim.prototype, wrap = (k, f) => { const o = P[k]; P[k] = function (...a) { return f.call(this, o.bind(this), ...a); }; }, cl = (v, a, b) => Math.max(a, Math.min(b, v));
 const say = o => Object.values(o || {}).reduce((a, n) => a + n, 0), acikMi = S => S && (S.phase === 'open' || S.phase === 'closing' || S.phase === 'prep');
@@ -39,7 +40,7 @@ Object.assign(P, {
   yukKoy(d, i) { const S = this.S, k = this.yukVar(d); if (!k) return 'Elindekiler buraya ait değil'; const R = this.rafla(d); if (i === undefined || i < 0 || R[i]) i = R.indexOf(0); if (i < 0) return `${DEPO[d].ad} dolu`; R[i] = k; S.stock[k] = (S.stock[k] || 0) + 1; if (!--S.yuk.it[k]) delete S.yuk.it[k]; this.addXp(.12); this.emit('sfx', { s:d === 'soguk' ? 'sise' : 'shelf' }); if (!say(S.yuk.it)) { S.yuk = null; this.elle('depo'); this.addXp(4); this.note('Hepsi yerine dizildi.', 'good'); } this.emit('yuk'); return null; },
   koliAl(b) { const S = this.S, e = this.elBos(); if (e) return e; const it = {}; for (const [k, n] of b.list) it[k] = (it[k] || 0) + n; S.boxes = S.boxes.filter(x => x !== b); S.yuk = { t:'koli', it }; this.emit('boxes'); this.emit('yuk'); this.emit('sfx', { s:'shelf' }); return null; },
   yukBirak(x, z) { const S = this.S; if (!S.yuk) return; const y = { id:this.id(), x, z, ...S.yuk }; S.yerde.push(y); this.sonYuk = y; S.yuk = null; this.emit('yuk'); this.emit('sfx', { s:'thud' }); },
-  yukAl(id) { const S = this.S, e = this.elBos(), q = S.yerde.find(q => q.id === id); if (e) return e; if (!q) return; S.yerde = S.yerde.filter(x => x !== q); S.yuk = { t:q.t, it:q.it }; this.emit('yuk'); this.emit('sfx', { s:'shelf' }); return null; },
+  yukAl(id) { const S = this.S, e = this.elBos(), q = S.yerde.find(q => q.id === id); if (e) return e; if (!q) return; S.yerde = S.yerde.filter(x => x !== q); { const { id:_i, x:_x, y:_y, z:_z, q:_q, ...y } = q; S.yuk = y; } this.emit('yuk'); this.emit('sfx', { s:'shelf' }); return null; },
   elBos() { const S = this.S; return S.yuk ? 'Önce elindeki yükü bırak (Q)' : S.elde ? 'Önce elindekini bitir ya da bırak' : S.hands.length ? 'Önce tepsiyi boşalt (Q)' : null; },
   // ---------- eldeki eşya ----------
   al(k, i) { const S = this.S, e = this.elBos(), d = D.ITEMS[k].dep; if (e) return e; if (!((S.hazir?.[k] || 0) + (S.stock[k] || 0))) return 'Kalmamış'; if (i !== undefined && S.raf?.[d]?.[i] === k) S.raf[d][i] = 0; this.alHazir(k); S.elde = { k, v:1 }; this.emit('elde'); this.emit('sfx', { s:D.ITEMS[k].src === 'tea' ? 'tea' : D.ITEMS[k].tip === 'soguk' ? 'sise' : 'shelf' }); return null; },
@@ -112,4 +113,49 @@ wrap('staffTick', function (o, s, dt) {
   if (s.role === 'waiter') { if (!s.task && (S.stock.cay || 0) < 5 && S.stock.cayp > 0 && this.demYeni() >= 0 && !S.dem.some(q => q.s && q.s < 4) && !S.kapali?.cay) { s.task = { k:'dem' }; s.path = null; s.t = 0; } if (s.task?.k === 'dem') { s.mv = 0; s.act = null; const i = this.demYeni(); if (i < 0 || !(S.stock.cayp > 0)) { s.task = null; return; } if (this.git(s, dt, ...POS.tea)) { s.h = Math.PI / 2; s.act = 'work'; if (this.ugras(s, dt, 3)) { S.stock.cayp--; Object.assign(S.dem[i], { s:3, t:0, n:0, a:0 }); s.task = null; this.emit('dem'); this.emit('sfx', { s:'su' }); } } return; } }
   if (s.role === 'cleaner') { if (!s.task && !S.litter.length && !this.seats.some(p => p.dirt > 30 && !p.cust) && this.temiz() < 84) { const h = this.kirli(s.x, s.z); if (h) { s.task = { k:'sup', x:h[0], z:h[1] }; s.path = null; s.t = 0; } } if (s.task?.k === 'sup') { s.mv = 0; s.act = null; this.supur(s.x, s.z, .6, dt * 110 * this.staffSpeed(s)); if (this.git(s, dt, s.task.x, s.task.z)) { s.act = 'work'; if (this.ugras(s, dt, .5)) { this.supur(s.task.x, s.task.z, .5, 60); s.task = null; s.n = (s.n || 0) + .1; } } return; } }
   return o(s, dt);
+});
+
+// ===== Sepet, müzik, görev şartı ve ağaca bağlı kurallar =====
+Object.assign(P, {
+  gorev(k) { const q = AGAC[k].is; if (!q) return null; const v = Math.min(q[1], Math.floor(this.S.stats[q[0]] || 0)); return { v, n:q[1], t:q[2], ok:v >= q[1] }; },
+  atalar(k, S = new Set()) { for (const q of AGAC[k].on || []) if (!S.has(q)) { S.add(q); this.atalar(q, S); } return S; },
+  // ---------- sepet ----------
+  marketTop(L) { return L.reduce((a, [k, n]) => a + Math.round(this.itemCost(k) * n * .85), 0); },
+  marketSepet(L) {
+    const S = this.S, t = L.reduce((a, x) => a + x[1], 0); if (!t) return 'Sepet boş'; if (S.yuk?.t === 'koli') return 'Elinde koli var, önce onu bırak'; if (S.elde || S.hands.length) return 'Ellerin dolu, poşet taşıyamazsın'; const b = this.posetKap() - this.yukN(); if (t > b) return `Poşetlere ${b} ürün daha sığar, sepette ${t} var`; const e = this.sigar(L); if (e) return e;
+    if (!this.pay(this.marketTop(L), 'Stok')) return 'Para yetmiyor'; S.yuk ||= { t:'poset', it:{} }; for (const [k, n] of L) S.yuk.it[k] = (S.yuk.it[k] || 0) + n; this.tut('stock'); this.emit('sfx', { s:'cash' }); this.emit('yuk'); return null;
+  },
+  // ---------- müzik ----------
+  muzikGuc() { return 1 + .25 * this.kd('hoparlor'); },
+  muzikSec(k) { const M = this.S.muz; if (k === 'kapat') M.on = 0; else { M.on = 1; M.k = k; } this.emit('muzik'); },
+  muzikMod() { const M = this.S.muz; if (!M?.on || M.k === 'kendi') return null; const m = MUZIK[M.k]?.m, g = this.muzikGuc(), o = {}; for (const k in m) o[k] = 1 + (m[k] - 1) * g; return o; },
+});
+wrap('neden', function (o, k) { const d = this.dugum(k), g = d.bitti || d.l ? null : this.gorev(k), n = AGAC[k]; if (g && !g.ok && d.lvl && d.bag) return `Görev: ${g.t} (${g.v}/${g.n})`; return o(k); });
+wrap('mods2', function (o) { const a = o(), S = this.S; a.push(this.agMod()); const m = this.muzikMod(); if (m) a.push(m); return a; });
+wrap('ensure', function (o) {
+  const S0 = this.S, eski = S0.ag && !S0.v7 && S0.tday > 1; o(); const S = this.S; S.muz ||= { on:1, k:'lofi', ses:.6 };
+  if (!S.v7) { S.v7 = 1; if (eski || S.tday > 1) { for (const k of Object.keys(S.ag)) if (S.ag[k] && AGAC[k]) for (const q of this.atalar(k)) if (!AGAC[q].p) S.ag[q] = 1; for (const k of [...Object.values(UPG_ND), ...Object.values(ROL_ND), 'turnuva']) if (AGAC[k].lvl <= S.lvl + 2 || Object.keys(UPG_ND).some(u => UPG_ND[u] === k && S.upg[u]) || S.staff.some(s => ROL_ND[s.role] === k)) S.ag[k] = 1; delete S.ag.kok; } }
+});
+wrap('newGame', function (o, ...a) { o(...a); this.S.v7 = 1; this.S.muz = { on:1, k:'lofi', ses:.6 }; });
+wrap('acikKol', function (o, r) { return this.acik(ROL_ND[r]) && o(r); });
+wrap('acDugum', function (o, k) { const e = o(k); if (!e && Object.values(ROL_ND).includes(k)) this.fillCands(); return e; });
+wrap('buyUpg', function (o, k) { const n = UPG_ND[k]; return n && !this.acik(n) ? `Önce ağaçtan “${AGAC[n].ad}” açılmalı` : o(k); });
+wrap('planTour', function (o, g) { return this.acik('turnuva') ? o(g) : 'Önce ağaçtan “Turnuva sahnesi” açılmalı'; });
+wrap('buyGame', function (o, id) { const g = this.S.games.find(x => x.id === id); if (!g) return o(id); const c = g.cost; g.cost = this.oyunFiyat(g); const e = o(id); g.cost = c; return e; });
+P.oyunFiyat = function (g) { return Math.round(g.cost * (1 - .06 * this.kd('lisans')) / 10) * 10; };
+wrap('makeJob', function (o, q) { const j = o(q); if (j.pay) { let k = 1; k *= 1 + .04 * this.kd('garanti'); if (j.k === 'topla') k *= 1 + .06 * this.kd('seri'); j.pay = Math.round(j.pay * k / 10) * 10; } return j; });
+wrap('jobCap', function (o) { const n = o(); return n && n + this.kd('kurumsal'); });
+wrap('handCap', function (o) { return o() + this.kd('cift'); });
+wrap('addXp', function (o, n) { const l = this.S.lvl; o(n); for (let i = l + 1; i <= this.S.lvl; i++) this.S.sp += Math.floor(i / 6); });
+wrap('legs', function (o) { return o() * this.mod('yuru'); });
+wrap('dayEnd', function (o) { if (this.kd('sponsor')) this.earn(180 * this.kd('sponsor'), 'Sponsor', true); o(); });
+wrap('robotTick', function (o, r, i, dt) { { const l = this.kd('istasyon'); if (l) r.b = Math.min(100, r.b + dt * l * (r.st === 'sarj' ? 1.06 : .09)); } o(r, i, dt); });
+wrap('step', function (o, dt) {
+  const S = this.S, t = S.tok, v = S.sivi, T = S.tava?.map(q => [q, q.t]); o(dt); { const l = this.kd('uykusuz') * .05; if (l && this.S === S) { if (S.tok < t) S.tok += (t - S.tok) * l; if (S.sivi < v) S.sivi += (v - S.sivi) * l; } }
+  if (T && this.acik('sef')) for (const [q, a] of T) if (a >= 1 && q.t > a && q.t < 1.88) q.t = a + (q.t - a) / (1 + .3 * this.kd('sef'));
+});
+wrap('lekele', function (o, x, z, r, v, c) { return o(x, z, r, !c && v < 12 ? v * (1 - .13 * this.kd('paspas')) : v, c); });
+wrap('supur', function (o, x, z, r, g) { return o(x, z, r === ALET.supurge.r ? r * this.mod('genis') : r, r >= ALET.supurge.r ? g * this.mod('supur') : g); });
+wrap('spawn', function (o, ...a) { // kapıdan giren müziği duyar
+  const c = o(...a), M = this.S.muz; if (!c || !M?.on || c.kind === 'fix') return c; const g = this.muzikGuc(), q = MUZIK[M.k], v = !q ? 1 : q.sev.includes(c.type) ? 4 : q.sevmez.includes(c.type) ? -3 : 1; c.mood = Math.max(15, Math.min(98, c.mood + (v > 0 ? v * g : v))); if (q && v === 4 && this.chance(.12)) c.mzk = 1; return c;
 });

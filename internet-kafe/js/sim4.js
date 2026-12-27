@@ -6,7 +6,7 @@ import { Sim, POS } from './sim.js';
 const P = Sim.prototype, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r10 = v => Math.round(v / 10) * 10, wrap = (k, f) => { const o = P[k]; P[k] = function (...a) { return f.call(this, o.bind(this), ...a); }; };
 const get = (k, f) => Object.defineProperty(P, k, { get:f, configurable:true });
 get('sts', function () { return this.S.places.filter(p => IST[p.k]); });
-get('seats', function () { return this.S.places.filter(p => p.k === 'pc' || (IST[p.k] && p.on)); });
+get('seats', function () { return this.S.places.filter(p => p.k === 'pc' ? p.on !== false : IST[p.k] && p.on); });
 const POSTER = [[-5.985, -5.2, 1], [-5.985, -6.35, 1], [-5.985, -7.5, 1], [5.985, -7.5, 3]];
 Object.assign(P, {
   afis() { POSTER.forEach(([x, z, r], v) => this.S.places.push({ id:this.id(), k:'poster', x, z, r, v })); },
@@ -66,7 +66,7 @@ wrap('spawn', function (o, q = {}) {
   const c = o(q); if (!c || c.reg || q.fix) return c; const S = this.S, wait = q.fix ? [] : S.custs.filter(x => x !== c && x.state === 'bak'), W = [['pc', this.pcs.length]]; for (const k in IST) { const f = S.places.filter(p => p.k === k && p.on && !p.broken), n = f.filter(p => !p.cust).length - wait.filter(x => x.plat === k).length; if (n > 0) W.push([k, n * 2.4]); } const k = this.weighted(W, w => w[1])[0]; if (k === 'pc') return c;
   const I = IST[k], T = D.TYPES[c.type], G = S.games.filter(g => I.genres.includes(g.genre)); if (!G.length) return c; c.plat = k; c.game = this.weighted(G, g => g.hype * (g.own ? 1 : .4)).id; c.mins = Math.round(this.R(...I.mins) * this.mod('mins')); c.need = Math.max(.5, +(.6 + T.need * .4 + S.rep / 110 + S.lvl * .05).toFixed(1)); c.willLoud = c.willLoud && this.chance(.5); return c;
 });
-P.freePCs = function (c) { const k = c?.plat || 'pc'; return this.S.places.filter(p => p.k === k && (k === 'pc' || p.on) && !p.cust && !p.broken); };
+P.freePCs = function (c) { const k = c?.plat || 'pc'; return this.S.places.filter(p => p.k === k && (p.on ?? k === 'pc') && !p.cust && !p.broken); };
 wrap('front', function (o) { const c = o(); if (c && c.kind === 'in' && c.plat && c.plat !== 'pc' && !this.freePCs(c).length) c.plat = 'pc'; return c; });
 wrap('lambda', function (o) { const n = this.pcs.filter(p => !p.broken).length, m = this.seats.filter(p => p.k !== 'pc' && !p.broken).length; return o() * (m ? 1 + m * 1.1 / Math.max(3, n) : 1); });
 P.fillCands = function () { const S = this.S; S.el ||= {}; S.cands = []; const L = Object.keys(D.ROLES).filter(r => this.acikKol(r)); for (const r of L) this.aday(r, S.staff.some(s => s.role === r) ? 1 : 2); };

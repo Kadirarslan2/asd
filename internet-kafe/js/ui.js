@@ -4,7 +4,7 @@ import * as E from './data2.js';
 import * as A from './audio.js';
 import { logo, icon } from './simge.js';
 import { shot } from './parcalar.js';
-import { ITEMG } from './gorsel.js';
+import { ITEMG } from './data3.js';
 import { ARZ } from './data4.js';
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), tl = n => Math.round(n).toLocaleString('tr-TR') + ' ₺', pct = v => (v > 0 ? '+' : '') + Math.round(v) + '%';
 const clock = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}.${String(Math.floor(m % 60)).padStart(2, '0')}`, stars = r => { const n = Math.round(r / 20 * 10) / 10; return n.toFixed(1).replace('.', ','); }, star5 = n => '★'.repeat(n) + '☆'.repeat(5 - n);

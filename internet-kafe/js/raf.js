@@ -4,7 +4,7 @@ import * as D from './data.js';
 import { Kit, M } from './props.js';
 import { rafKit } from './etiket.js';
 import { DEPO } from './data5.js';
-import { DEM } from './data6.js';
+import { DEM } from './data5.js';
 import * as A from './audio.js';
 const X = 5.68, F = -3.28, V = (x, y, z) => new T.Vector3(x, y, z), PI = Math.PI;
 const buhar = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 1, 32, 32, 31); q.addColorStop(0, 'rgba(255,255,255,.6)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); };

@@ -1,8 +1,8 @@
 // Zemin kiri (süpürdükçe silinen tek doku), süpürge, uçuşan toz ve robot süpürge.
 import * as T from 'three';
 import { Kit, M } from './props.js';
-import { CELL, NX } from './nav.js';
-import { YUVA, ALET } from './data6.js';
+import { CELL, NX } from './sim.js';
+import { YUVA, ALET } from './data5.js';
 import * as A from './audio.js';
 const $ = i => document.getElementById(i), PX = 86, PI = Math.PI, rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 export class Kir {

@@ -1,7 +1,7 @@
 // Kendi markalarımız: etiketler tuvale çizilir, ürünlerin raf ve el modelleri bu etiketlerle giydirilir.
 import * as T from 'three';
 import { Kit, M, YEM, OTHER, LITTER, canvasTex, puff } from './props.js';
-import { MARKA } from './data6.js';
+import { MARKA } from './data5.js';
 const F = '"Barlow Condensed","Arial Narrow",sans-serif', S2 = 'Georgia,"Times New Roman",serif', TAU = Math.PI * 2;
 const R = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const yaz = (g, t, x, y, px, o = {}) => { g.save(); g.translate(x, y); if (o.ac) g.rotate(o.ac); if (o.eg) g.transform(1, 0, o.eg, 1, 0, 0); g.font = `${o.st || ''} ${o.w || 800} ${px}px ${o.f || F}`; g.textAlign = o.al || 'center'; g.textBaseline = 'middle'; const m = o.mx || 1e4; if (o.go) { g.shadowColor = o.go; g.shadowBlur = px * .08; g.shadowOffsetY = px * .05; } if (o.k) { g.strokeStyle = o.k; g.lineWidth = px * (o.kw || .14); g.lineJoin = 'round'; g.strokeText(t, 0, 0, m); g.shadowColor = 'transparent'; } g.fillStyle = o.c || '#fff'; g.fillText(t, 0, 0, m); g.restore(); };

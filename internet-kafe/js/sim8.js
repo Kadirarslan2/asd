@@ -4,7 +4,7 @@ import { Sim, POS } from './sim.js';
 import { AGAC } from './data5.js';
 import { IST } from './data4.js';
 import { SINIF, sinif, CARP, SOZ, MENU } from './data8.js';
-import './sim7.js';
+import './sim6.js';
 const P = Sim.prototype, wrap = (k, f) => { const o = P[k]; P[k] = function (...a) { return f.call(this, o.bind(this), ...a); }; }, cl = (v, a, b) => Math.max(a, Math.min(b, v)), r10 = v => Math.round(v / 10) * 10;
 const BAK = [[-.75, -1.7], [.65, -1.75], [-1.5, -2.35], [.1, -2.45], [1.05, -2.75], [-.75, -3], [.55, -3.3]], KASA = [[1.8, -2.05], [1.75, -2.75], [1.55, -1.45], [1.35, -3.3]];
 
