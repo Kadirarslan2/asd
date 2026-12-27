@@ -53,7 +53,7 @@ export const UPG = {
   tray:   { ad:'Servis tepsisi', max:2, cost:[900,3200], lvl:1, desc:'Aynı anda daha çok sipariş taşırsın' },
   shoes:  { ad:'Rahat ayakkabı', max:3, cost:[800,2400,6500], lvl:1, desc:'Daha hızlı yürürsün' },
   ups:    { ad:'Kesintisiz güç', max:2, cost:[6000,18000], lvl:5, desc:'Elektrik kesintisinde bilgisayarlar açık kalır' },
-  cam:    { ad:'Güvenlik kamerası', max:2, cost:[2600,8000], lvl:3, desc:'Kaçanları erken fark ettirir, sayılarını azaltır' },
+  cam:    { ad:'Güvenlik kamerası', max:2, cost:[2600,8000], lvl:3, desc:'Kaçmaya niyetli müşteriyi daha masadayken gösterir, kaçma ihtimalini azaltır' },
   sign:   { ad:'Neon tabela', max:4, cost:[1500,4200,10500,28000], lvl:2, desc:'Sokaktan geçenleri içeri çeker' },
   sound:  { ad:'Akustik panel', max:3, cost:[2000,6000,16000], lvl:4, desc:'Gürültü yapanların etkisini azaltır' },
 };
@@ -66,7 +66,7 @@ export const ROLES = {
   cashier:{ ad:'Kasiyer', wage:260, lvl:2, desc:'Müşteriyi masaya alır, hesabı kapatır' }, waiter:{ ad:'Garson', wage:230, lvl:3, desc:'Siparişleri taşır, gelen koliyi yerleştirir' },
   cleaner:{ ad:'Temizlikçi', wage:190, lvl:2, desc:'Çöpleri toplar, masaları siler' }, tech:{ ad:'Teknisyen', wage:340, lvl:4, desc:'Arızalı bilgisayarları onarır, bakım yapar' },
   usta:{ ad:'Atölye ustası', wage:420, lvl:5, desc:'Atölyedeki işleri tek başına bitirir, parçayı kasadan alır' },
-  security:{ ad:'Güvenlik', wage:300, lvl:5, desc:'Hesabı ödemeden kaçanı yakalar, gürültüyü keser' },
+  security:{ ad:'Güvenlik', wage:300, lvl:4, desc:'Hesabı ödemeden kaçanı sokağa kadar kovalar, yakalayıp parayı alır; varlığı kaçmaya niyetleneni caydırır, gürültüyü keser' },
 };
 export const TRAITS = [
   { ad:'Çevik', sp:1.25 }, { ad:'Sakin', sp:.95, mood:3 }, { ad:'Titiz', sp:.9, q:1.3 }, { ad:'Güler yüzlü', mood:5 }, { ad:'Uykucu', sp:.75, wage:.7 }, { ad:'Hırslı', learn:2, wage:1.1 }, { ad:'Pazarlıkçı', wage:.8 }, { ad:'Gece kuşu', night:1.4 },

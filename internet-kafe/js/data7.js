@@ -52,7 +52,7 @@ const Y = {
   ekip:E('ekip', 1, ['kok'], 4, 2, 1000, G.serv(30), { d:'Kasiyer ve temizlikçi alabilirsin. Bir işi önce kendin yapınca o kolun adayları gelir' }),
   servis:N('ekip', 'Servis ekibi', 2, ['ekip'], 5, 1, 800, 'tepsi', 'Garson ve ocakçı alabilirsin'), lider:E('lider', 2, ['ekip'], 5, 1, 0),
   teknik:N('ekip', 'Teknik ekip', 3, ['servis'], 7, 2, 2200, 'tor', 'Teknisyen, montajcı, konsolcu, pistçi ve atölye ustası alabilirsin'), egitim:E('egitim', 3, ['servis', 'lider'], 6, 2, 1500), sigorta:N('ekip', 'Sigortalı iş', 3, ['lider'], 7, 2, 1800, 'belge', 'Kimsenin aklı dışarıda kalmaz', { staff:1.05 }),
-  destek:N('ekip', 'Destek kadrosu', 4, ['teknik'], 9, 2, 3000, 'ekip', 'Aşçı, depocu, güvenlik, tanıtımcı, dekorcu ve koç alabilirsin'), prim:N('ekip', 'Prim sistemi', 4, ['egitim', 'sigorta'], 9, 3, 4500, 'kart', 'İyi iş, iyi para', { staff:1.08 }), kadro:E('kadro', 4, ['sigorta'], 10, 3, 7000),
+  destek:N('ekip', 'Destek kadrosu', 4, ['teknik'], 9, 2, 3000, 'ekip', 'Aşçı, depocu, tanıtımcı, dekorcu ve koç alabilirsin'), prim:N('ekip', 'Prim sistemi', 4, ['egitim', 'sigorta'], 9, 3, 4500, 'kart', 'İyi iş, iyi para', { staff:1.08 }), kadro:E('kadro', 4, ['sigorta'], 10, 3, 7000),
   vardiya:N('ekip', 'Çift vardiya', 5, ['destek', 'prim'], 12, 3, 9000, 'ay', 'Kapanış kırk beş dakika uzar', { late:45 }), okul:N('ekip', 'Kafe okulu', 5, ['prim', 'kadro'], 13, 4, 12000, 'egit', 'Ekip kendi kendini yetiştirir', { staff:1.1 }),
   mudur:N('ekip', 'Dükkân müdürü', 6, ['okul', 'vardiya'], 17, 5, 30000, 'lider', 'Sen yokken de dükkân tıkır tıkır', { staff:1.1, patience:1.1 }, G.gun(28)),
   // ----- temizlik -----
@@ -77,7 +77,7 @@ export const HALKA = h => 1.62 + (h - 1) * 1.4;
 SIRA.forEach((d, i) => { const c = -Math.PI / 2 + i * Math.PI / 4; for (let h = 1; h < 7; h++) { const L = Object.values(AGAC).filter(n => n.dal === d && n.h === h); L.forEach((n, j) => { const a = c + (j - (L.length - 1) / 2) * (Math.PI / 4) / Math.max(L.length, 1) * (L.length > 1 ? 1 : 0); n.x = Math.cos(a) * HALKA(h); n.y = Math.sin(a) * HALKA(h); }); } });
 // kilitler: panelden alınanlar ve işçiler de ağaca bağlı
 export const UPG_ND = { net:'fiber', ups:'guc', cam:'gozcu', sign:'tabela', sound:'akustik' };
-export const ROL_ND = { cashier:'ekip', cleaner:'ekip', waiter:'servis', ocakci:'servis', tech:'teknik', montajci:'teknik', konsolcu:'teknik', pistci:'teknik', usta:'teknik', asci:'destek', depocu:'destek', security:'destek', tanitimci:'destek', dekorcu:'destek', koc:'destek' };
+export const ROL_ND = { cashier:'ekip', cleaner:'ekip', waiter:'servis', ocakci:'servis', tech:'teknik', montajci:'teknik', konsolcu:'teknik', pistci:'teknik', usta:'teknik', asci:'destek', depocu:'destek', security:'koruma', tanitimci:'destek', dekorcu:'destek', koc:'destek' };
 ONERI.splice(0, ONERI.length, 'mesrubat', 'defter', 'atistir', 'bakim', 'faras', 'tost', 'ekip', 'termos', 'takim', 'servis', 'konsol', 'sogukz', 'supurge', 'kahve', 'toptan', 'mutfak', 'ruhsat', 'teknik', 'kombo', 'tabela', 'atolye', 'pist', 'robot', 'donanim');
 
 // ---------- müzik ----------

@@ -84,7 +84,6 @@ wrap('wipe', function (o, id, st) { o(id); if (!st) this.elle('temizlik'); });
 wrap('unbox', function (o, b, st) { o(b); if (!st && this.S.phase !== 'summary') this.elle('depo'); });
 wrap('repair', function (o, id, q) { const p = this.place(id), b = p?.broken; o(id, q); if (b && q === undefined) this.elle(p.k === 'pc' ? 'tamir' : p.k === 'ps' ? 'konsol' : 'pist'); });
 wrap('warn', function (o, c) { this.elle('guvenlik'); return o(c); });
-wrap('catchThief', function (o, c, st) { const n = this.S.stats.catches; o(c, st); if (!st && this.S.stats.catches > n) this.elle('guvenlik'); });
 wrap('flyer', function (o, n) { const r = o(n); if (typeof r !== 'string') this.elle('tanitim'); return r; });
 wrap('endTour', function (o) { const k = this.has('koc'); this.kocP = k ? 5 + k.skill : 0; o(); this.kocP = 0; this.elle('turnuva'); });
 

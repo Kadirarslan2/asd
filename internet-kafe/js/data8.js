@@ -55,10 +55,13 @@ K('takim', 5, { el:.97 }, { d:'Elin tornavidaya alıştıkça bütün el işleri
 K('defter', 5, { income:1.01 }); K('pazarlik', 5, { stock:.98 }); K('tabela', 3, { spawn:1.01 }); K('gozcu', 4, { thief:.93 }); K('sosyal', 5, { spawn:1.015 }); K('sadakat', 4, { rep:1.02 }); K('kira', 4, { rent:.96 }); K('gunes', 4, { power:.95 }); K('sponsor', 4, null, { f:l => `Her akşam +${l * 180} ₺`, d:'Sponsor her akşam kasana para yatırır' }); K('zincir', 5, { income:1.01 }); K('haber', 4, { spawn:1.03 });
 // ekip
 K('sigorta', 5, { staff:1.02 }); K('prim', 5, { staff:1.02 }); K('kadro', 3, null, { f:l => `Kadroya +${l} kişi`, d:'Kadroda yeni bir yer daha' }); K('vardiya', 3, { late:15 }, { d:'Her kademede kapanış biraz daha uzar' }); K('okul', 4, { staff:1.025 }); K('mudur', 5, { staff:1.02, patience:1.02 });
+Y('koruma', 'ekip', 'Güvenlik ekibi', 2, ['ekip'], 5, 2, 1800, 'kalkan', 'Güvenlik görevlisi alabilirsin: ödemeden kaçanı kovalar, yakalar, parayı alır. Gürültücüyü de susturur');
+Y('telsiz', 'ekip', 'Telsiz ve kulaklık', 3, ['koruma'], 7, 1, 1400, 'kulak', 'Güvenlik daha hızlı koşar, tuttuğunu kaçırmaz', { mx:4, m:{ guv:1.06 } });
 // temizlik
 K('faras', 5, { genis:1.05 }, { d:'Süpürgenin süpürdüğü alan genişler' }); K('kutu', 5, { litter:.96 }); K('paspas', 4, null, { f:l => `Ayakla taşınan kir −%${l * 13}`, d:'Müşterilerin ayağıyla taşıdığı kir azalır' }); K('kolonya', 3, { mood:1 }); K('bez', 5, { litter:.97 }); K('koku', 4, { dirtHate:.95 }); K('istasyon', 3, null, { f:l => `Robot şarjı +%${l * 33} hızlı, gezisi daha uzun` }); K('hijyen', 4, { rep:1.02 }); K('ornek', 4, { mood:1 });
 Y('bilek', 'temiz', 'Seri süpürme', 2, ['faras'], 3, 1, 250, 'hizli', 'Süpürge bir geçişte daha çok toz alır', { mx:5, m:{ supur:1.05 } });
 // kendin
+Y('tutus', 'ben', 'Demir pençe', 2, ['termos'], 3, 1, 350, 'yumruk', 'Yakaladığın kaçak elinden zor kurtulur', { mx:5, m:{ tutus:1.08 } });
 K('termos', 5, null, { f:l => `Susama −%${l * 10}`, d:'Yanında hep soğuk su var, daha yavaş susarsın' }); K('kahvalti', 5, null, { f:l => `Acıkma −%${l * 10}`, d:'Güne sağlam başlarsın, daha yavaş acıkırsın' }); K('tasima', 2, null, { f:l => `+${l} sipariş taşıma` }); K('kondisyon', 5, { yuru:1.03 }, { d:'Daha hızlı yürürsün' }); K('araba', 3, null, { f:l => `Marketten ${24 + l * 12} ürün taşırsın`, d:'Tek seferde daha çok alışveriş' }); K('hesap', 5, { tip:1.03 }); K('uykusuz', 5, null, { f:l => `Acıkma ve susama −%${l * 5}`, d:'Uzun günlere dayanırsın' }); K('cift', 2, null, { f:l => `+${l} sipariş taşıma` }); K('abi', 4, { rep:1.015 }); K('efsane', 5, { xp:1.02, income:1.008 });
 for (const k in AGAC) if (AGAC[k].m === null) delete AGAC[k].m;
 // yetenek dallarının tek kademede ne verdiği

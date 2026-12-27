@@ -72,7 +72,7 @@ Object.assign(D.ROLES, {
 export const KOL = { // iş kolu -> elle yapılması gereken iş
   cashier:{ k:'kasa', n:20, t:'müşteriye masa ver ya da hesap al', ic:'kasa' }, waiter:{ k:'servis', n:18, t:'siparişi masaya götür', ic:'servis' }, cleaner:{ k:'temizlik', n:18, t:'çöp topla, masa sil', ic:'temizlik' }, ocakci:{ k:'ocak', n:20, t:'çay demle, tost bas', ic:'ocak' }, depocu:{ k:'depo', n:3, t:'gelen koliyi yerleştir', ic:'depo' }, tanitimci:{ k:'tanitim', n:8, t:'sokakta el ilanı dağıt', ic:'tanitim' },
   tech:{ k:'tamir', n:6, t:'arızalı bilgisayarı onar', ic:'tamir' }, konsolcu:{ k:'konsol', n:3, t:'konsol arızası gider ya da bakım yap', ic:'konsol' }, pistci:{ k:'pist', n:3, t:'simülatör arızası gider ya da bakım yap', ic:'pist' }, montajci:{ k:'montaj', n:2, t:'istasyon kur', ic:'montaj' }, usta:{ k:'atolye', n:3, t:'atölyede tamir işi teslim et', ic:'atolye' }, dekorcu:{ k:'dekor', n:6, t:'dekor yerleştir ya da bakımını yap', ic:'dekor' },
-  security:{ k:'guvenlik', n:3, t:'kaçanı durdur ya da gürültücüyü uyar', ic:'guvenlik' }, koc:{ k:'turnuva', n:1, t:'turnuva düzenle', ic:'turnuva' },
+  security:{ k:'guvenlik', n:2, t:'kaçağı yakala ya da gürültücüyü uyar', ic:'guvenlik' }, koc:{ k:'turnuva', n:1, t:'turnuva düzenle', ic:'turnuva' },
 };
 
 // ---------- kariyer yolu ----------
