@@ -24,7 +24,7 @@ Object.assign(P, {
   neden(k) { const d = this.dugum(k), n = AGAC[k]; if (d.bitti) return d.mx > 1 ? 'Son kademede' : 'Açık'; if (!d.lvl) return `${d.b.lvl}. seviye gerekiyor`; if (!d.bag) return `Önce ${n.on.map(q => AGAC[q].ad).join(' ya da ')}`; const g = d.l ? null : this.gorev(k); if (g && !g.ok) return `Görev: ${g.t} (${g.v}/${g.n})`; if (!d.sp) return `${d.b.sp} puan gerekiyor`; if (!d.para) return 'Para yetmiyor'; return null; },
   // ---------- bilgisayar sınıfları ----------
   sinifNeden(i) { const s = SINIF[i]; return s.nd && !this.acik(s.nd) ? `Ağaçta: ${AGAC[s.nd].ad}` : null; },
-  pcFiyat(i) { const s = SINIF[i]; return r10(this.tierValue(s.t) * s.kat * this.hw()); },
+  pcFiyat(i) { const s = SINIF[i]; return r10(this.tierValue(s.t) * s.kat * this.hw() * 1.12); },
   // ---------- tarife ----------
   tar(k) { return this.S.tarife?.[k] ?? 1; },
   tarKey(p) { return p.k === 'pc' ? String(sinif(p.tier)) : p.k; },

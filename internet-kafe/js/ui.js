@@ -15,7 +15,7 @@ export class UI {
   constructor(g) { this.g = g; this.open = null; this.lb = new Map(); this.fl = []; this.tab = 'shop'; $('b-tab').onclick = () => this.tablet(); $('b-speed').onclick = () => { g.speed = g.speed === 1 ? 2 : 1; this.hud(true); }; $('b-pause').onclick = () => { this.tab = 'set'; this.tablet(); }; $('modal').addEventListener('pointerdown', e => { if (e.target === $('modal') && this.dismiss) this.close(); }); }
   get s() { return this.g.sim; } get S() { return this.g.sim.S; }
   // ---------- pencereler ----------
-  show(kind, html, o = {}) { if (!$('os').hidden) { this.g.pc.stop?.(); $('os').hidden = true; this.g.pc.app = null; } this.open = kind; this.dismiss = o.dismiss !== false; const c = $('card'); c.className = o.cls || ''; c.innerHTML = html; $('modal').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); this.g.keys = {}; this.g.mouseE = false; c.scrollTop = 0; return c; }
+  show(kind, html, o = {}) { if (!$('os').hidden && !this.g.pc.yo) { this.g.pc.stop?.(); $('os').hidden = true; this.g.pc.app = null; } this.open = kind; this.dismiss = o.dismiss !== false; const c = $('card'); c.className = o.cls || ''; c.innerHTML = html; $('modal').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); this.g.keys = {}; this.g.mouseE = false; c.scrollTop = 0; return c; }
   close(silent) { if (!this.open) return; clearInterval(this.iv); this.onkey = null; this.open = null; $('modal').hidden = true; if (!silent) this.g.relock(); this.flow(); }
   on(sel, fn) { $('card').querySelectorAll(sel).forEach(b => b.onclick = e => { A.sfx('click'); fn(b.dataset.v, b, e); }); }
   paused() { return this.open && !['pay', 'checkin', 'repair', 'loud', 'os', 'offer', 'hw'].includes(this.open); }

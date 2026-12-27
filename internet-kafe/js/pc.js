@@ -5,7 +5,7 @@ import * as A from './audio.js';
 import { icon, logo, sym, SYM } from './simge.js';
 import { thumb } from './parcalar.js';
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), tl = n => Math.round(n).toLocaleString('tr-TR') + ' ₺', num = (n, d = 1) => n.toLocaleString('tr-TR', { minimumFractionDigits:d, maximumFractionDigits:d }), R = n => Math.floor(Math.random() * n), wait = ms => new Promise(r => setTimeout(r, ms));
-const APPS = [['parca', 'ParçaPazar'], ['ikinci', 'Elden Ele'], ['yazilim', 'Masa Yazılımı'], ['posta', 'Posta'], ['borsa', 'Borsam'], ['banka', 'Banka'], ['reklam', 'Reklamcı'], ['sans', 'Şans Kulesi'], ['oyun', 'Mola Oyunları'], ['maden', 'Gece Madeni'], ['kamera', 'Göz Kulak'], ['rehber', 'Tamir Rehberi'], ['rakip', 'Semt Haritası']];
+export const APPS = [['parca', 'ParçaPazar'], ['ikinci', 'Elden Ele'], ['yazilim', 'Masa Yazılımı'], ['posta', 'Posta'], ['borsa', 'Borsam'], ['banka', 'Banka'], ['reklam', 'Reklamcı'], ['sans', 'Şans Kulesi'], ['oyun', 'Mola Oyunları'], ['maden', 'Gece Madeni'], ['kamera', 'Göz Kulak'], ['rehber', 'Tamir Rehberi'], ['rakip', 'Semt Haritası']];
 const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]), WH = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
 export class PC {
   constructor(g) { this.g = g; this.cart = []; this.cat = 'ram'; this.mk = 'kose'; this.bet = 50; this.gm = 'slot'; }

@@ -49,7 +49,7 @@ export const PLACE = {
 };
 export const UPG = {
   ac:     { ad:'Klima', max:4, cost:[1800,4500,11000,26000], lvl:1, desc:'Sıcak günlerde müşteriyi kaçırmaz, konforu artırır' },
-  net:    { ad:'Fiber hat', max:5, cost:[2200,5200,12500,30000,70000], lvl:2, desc:'Kopma ihtimalini düşürür, oyuncular daha mutlu olur' },
+  net:    { ad:'Yedek hat', max:5, cost:[2200,5200,12500,30000,70000], lvl:2, desc:'Ana hat koparsa devreye girer. Kopma ihtimali düşer, oyuncular daha mutlu olur' },
   tray:   { ad:'Servis tepsisi', max:2, cost:[900,3200], lvl:1, desc:'Aynı anda daha çok sipariş taşırsın' },
   shoes:  { ad:'Rahat ayakkabı', max:3, cost:[800,2400,6500], lvl:1, desc:'Daha hızlı yürürsün' },
   ups:    { ad:'Kesintisiz güç', max:2, cost:[6000,18000], lvl:5, desc:'Elektrik kesintisinde bilgisayarlar açık kalır' },
